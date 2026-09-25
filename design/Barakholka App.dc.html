@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800;900&family=Work+Sans:wght@400;600;700&display=swap">
+<script src="./image-slot.js"></script>
+<style>
+:root{
+  --color-bg:#ffffff; --color-surface:#f5f4ff; --color-text:#15121c;
+  --color-divider:#15121c;
+  --color-accent:#ff2e63; --color-accent-100:#ffe3ec; --color-accent-200:#ffc2d6; --color-accent-300:#ff9fbf;
+  --color-accent-400:#ff6e9c; --color-accent-500:#ff2e63; --color-accent-600:#e01952; --color-accent-700:#b8123f;
+  --color-accent-800:#8c0e31; --color-accent-900:#5c0921;
+  --color-accent-2:#2f5cff; --color-accent-2-100:#e4ebff; --color-accent-2-200:#c2d2ff; --color-accent-2-300:#9cb4ff;
+  --color-accent-2-400:#6e8bff; --color-accent-2-500:#2f5cff; --color-accent-2-600:#1e45e0; --color-accent-2-700:#1533b3;
+  --color-accent-2-800:#102686; --color-accent-2-900:#0a1a5c;
+  --color-neutral-100:#fbfaf9; --color-neutral-200:#ffe14d; --color-neutral-300:#ffd400;
+  --font-heading:'Unbounded', system-ui, sans-serif; --font-heading-weight:800; --font-body:'Work Sans', system-ui, sans-serif;
+  --radius-sm:8px; --radius-md:12px; --radius-lg:20px;
+  --shadow-sm:2px 2px 0 #15121c; --shadow-md:4px 4px 0 #15121c; --shadow-lg:6px 6px 0 #15121c;
+}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+body{margin:0;font-family:var(--font-body)}
+a{color:var(--color-accent)}
+a:hover{color:var(--color-accent-700)}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--color-neutral-200);padding:40px;font-family:var(--font-body)">
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402,874">
+<div style="position:relative;height:100%;display:flex;flex-direction:column;background:var(--color-bg);font-family:var(--font-body);color:var(--color-text);overflow:hidden">
+
+<sc-if value="{{isAuth}}" hint-placeholder-val="{{true}}">
+<div style="height:100%;display:flex;flex-direction:column;padding:88px 28px 40px;box-sizing:border-box;overflow:auto">
+  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:36px">
+    <div style="width:56px;height:56px;border-radius:999px;background:var(--color-accent);display:flex;align-items:center;justify-content:center">
+      <span style="font-family:var(--font-heading);font-size:26px;color:var(--color-bg)">Б</span>
+    </div>
+    <div style="font-family:var(--font-heading);font-size:30px;color:var(--color-text)">Барахолка</div>
+    <div style="font-size:14px;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Продавай и покупай что угодно</div>
+  </div>
+
+  <sc-if value="{{isLoginMode}}" hint-placeholder-val="{{true}}">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Телефон или email</label>
+        <input type="text" placeholder="you@example.com" style="width:100%;min-height:44px;padding:0 16px;font-size:15px;background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;box-sizing:border-box;color:var(--color-text)"/>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Пароль</label>
+        <input type="password" placeholder="••••••••" style="width:100%;min-height:44px;padding:0 16px;font-size:15px;background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;box-sizing:border-box;color:var(--color-text)"/>
+      </div>
+      <button onClick="{{enterApp}}" style="margin-top:6px;min-height:48px;border:none;border-radius:999px;background:var(--color-accent);color:var(--color-bg);font-family:var(--font-heading);font-size:15px;cursor:pointer">Войти</button>
+      <div style="text-align:center;font-size:13px;margin-top:8px;color:color-mix(in srgb, var(--color-text) 65%, transparent)">Нет аккаунта? <a href="#" onClick="{{switchToRegister}}" style="text-decoration:none">Зарегистрироваться</a></div>
+    </div>
+  </sc-if>
+  <sc-if value="{{isRegisterMode}}" hint-placeholder-val="{{false}}">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Имя</label>
+        <input type="text" placeholder="Как вас зовут" style="width:100%;min-height:44px;padding:0 16px;font-size:15px;background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;box-sizing:border-box;color:var(--color-text)"/>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Email</label>
+        <input type="text" placeholder="you@example.com" style="width:100%;min-height:44px;padding:0 16px;font-size:15px;background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;box-sizing:border-box;color:var(--color-text)"/>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:12px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Пароль</label>
+        <input type="password" placeholder="••••••••" style="width:100%;min-height:44px;padding:0 16px;font-size:15px;background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;box-sizing:border-box;color:var(--color-text)"/>
+      </div>
+      <button onClick="{{enterApp}}" style="margin-top:6px;min-height:48px;border:none;border-radius:999px;background:var(--color-accent);color:var(--color-bg);font-family:var(--font-heading);font-size:15px;cursor:pointer">Создать аккаунт</button>
+      <div style="text-align:center;font-size:13px;margin-top:8px;color:color-mix(in srgb, var(--color-text) 65%, transparent)">Уже есть аккаунт? <a href="#" onClick="{{switchToLogin}}" style="text-decoration:none">Войти</a></div>
+    </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isApp}}" hint-placeholder-val="{{false}}">
+<div style="position:relative;height:100%;display:flex;flex-direction:column">
+
+  <div style="flex:1;overflow:auto;padding-top:58px">
+
+    <sc-if value="{{tabIsFeed}}" hint-placeholder-val="{{true}}">
+      <div style="padding:0 16px 90px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="font-family:var(--font-heading);font-size:22px">Барахолка</div>
+          <button style="width:38px;height:38px;border:none;border-radius:999px;background:var(--color-surface);display:flex;align-items:center;justify-content:center;color:var(--color-text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 8a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 13 6 8Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 18.5a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        </div>
+        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;margin:0 -16px;padding-left:16px;padding-right:16px">
+          <sc-for list="{{categoryChips}}" as="cat" hint-placeholder-count="5">
+            <button onClick="{{cat.onClick}}" style="flex:none;padding:8px 16px;border-radius:999px;font-size:13px;border:1px solid {{cat.borderColor}};background:{{cat.bg}};color:{{cat.color}};white-space:nowrap;cursor:pointer">{{cat.name}}</button>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <sc-for list="{{feedListings}}" as="item" hint-placeholder-count="6">
+            <div style="background:var(--color-surface);border-radius:calc(var(--radius-lg)*1.15);overflow:hidden;box-shadow:var(--shadow-sm);cursor:pointer" onClick="{{item.onOpen}}">
+              <div style="position:relative;width:100%;aspect-ratio:1/1">
+                <image-slot id="ph-{{item.id}}" shape="rect" placeholder="фото товара" style="width:100%;height:100%"></image-slot>
+                <button onClick="{{item.onToggleFavorite}}" style="position:absolute;top:8px;right:8px;width:30px;height:30px;border:none;border-radius:999px;background:color-mix(in srgb, var(--color-bg) 88%, transparent);display:flex;align-items:center;justify-content:center;z-index:5">
+                  <svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.8-9.4C.6 7.4 2.3 3.8 6 3.2c2-.3 3.8.6 6 2.8 2.2-2.2 4-3.1 6-2.8 3.7.6 5.4 4.2 3.8 7.9-2.3 4.8-9.8 9.4-9.8 9.4Z" fill="{{item.heartFill}}" stroke="{{item.heartStroke}}" stroke-width="2"/></svg>
+                </button>
+              </div>
+              <div style="padding:9px 11px 12px;display:flex;flex-direction:column;gap:3px">
+                <div style="font-family:var(--font-heading);font-size:15px;color:var(--color-accent-700)">{{item.priceLabel}}</div>
+                <div style="font-size:12.5px;opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{item.title}}</div>
+                <div style="font-size:11px;color:color-mix(in srgb, var(--color-text) 50%, transparent)">{{item.locationLabel}} · {{item.timeLabel}}</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{tabIsSearch}}" hint-placeholder-val="{{false}}">
+      <div style="padding:0 16px 90px">
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <div style="flex:1;display:flex;align-items:center;gap:8px;background:var(--color-surface);border-radius:999px;padding:0 14px;min-height:42px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7.5" stroke="currentColor" stroke-width="2.5"/><line x1="21" y1="21" x2="16.2" y2="16.2" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+            <input type="text" value="{{searchQuery}}" onChange="{{onSearchChange}}" placeholder="Найти товар" style="flex:1;border:none;background:transparent;outline:none;font-size:14px;color:var(--color-text);min-width:0"/>
+          </div>
+          <button onClick="{{toggleFilters}}" style="width:42px;height:42px;border:none;border-radius:999px;background:{{filterBtnBg}};color:{{filterBtnColor}};display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><line x1="4" y1="6" x2="20" y2="6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="4" y1="18" x2="20" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="6" r="2" fill="var(--color-bg)" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="2" fill="var(--color-bg)" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="18" r="2" fill="var(--color-bg)" stroke="currentColor" stroke-width="2"/></svg></button>
+        </div>
+        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;margin:0 -16px;padding-left:16px;padding-right:16px">
+          <sc-for list="{{categoryChips}}" as="cat" hint-placeholder-count="5">
+            <button onClick="{{cat.onClick}}" style="flex:none;padding:8px 16px;border-radius:999px;font-size:13px;border:1px solid {{cat.borderColor}};background:{{cat.bg}};color:{{cat.color}};white-space:nowrap;cursor:pointer">{{cat.name}}</button>
+          </sc-for>
+        </div>
+        <sc-if value="{{filtersOpen}}" hint-placeholder-val="{{false}}">
+          <div style="background:var(--color-surface);border-radius:var(--radius-lg);padding:16px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px">
+            <div style="font-family:var(--font-heading);font-size:15px">Фильтры</div>
+            <div style="display:flex;gap:8px">
+              <button onClick="{{setCondAny}}" style="flex:1;padding:8px;border-radius:999px;font-size:12.5px;border:1px solid {{condAnyBorder}};background:{{condAnyBg}};color:{{condAnyColor}}">Любое</button>
+              <button onClick="{{setCondNew}}" style="flex:1;padding:8px;border-radius:999px;font-size:12.5px;border:1px solid {{condNewBorder}};background:{{condNewBg}};color:{{condNewColor}}">Новое</button>
+              <button onClick="{{setCondUsed}}" style="flex:1;padding:8px;border-radius:999px;font-size:12.5px;border:1px solid {{condUsedBorder}};background:{{condUsedBg}};color:{{condUsedColor}}">Б/у</button>
+            </div>
+            <button onClick="{{toggleFilters}}" style="min-height:40px;border:none;border-radius:999px;background:var(--color-accent);color:var(--color-bg);font-family:var(--font-heading);font-size:14px">Применить</button>
+          </div>
+        </sc-if>
+        <div style="font-size:12px;color:color-mix(in srgb, var(--color-text) 55%, transparent);margin-bottom:10px">{{searchResultsLabel}}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <sc-for list="{{searchResults}}" as="item" hint-placeholder-count="4">
+            <div style="background:var(--color-surface);border-radius:calc(var(--radius-lg)*1.15);overflow:hidden;box-shadow:var(--shadow-sm);cursor:pointer" onClick="{{item.onOpen}}">
+              <div style="position:relative;width:100%;aspect-ratio:1/1">
+                <image-slot id="phs-{{item.id}}" shape="rect" placeholder="фото товара" style="width:100%;height:100%"></image-slot>
+              </div>
+              <div style="padding:9px 11px 12px;display:flex;flex-direction:column;gap:3px">
+                <div style="font-family:var(--font-heading);font-size:15px;color:var(--color-accent-700)">{{item.priceLabel}}</div>
+                <div style="font-size:12.5px;opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{item.title}}</div>
+                <div style="font-size:11px;color:color-mix(in srgb, var(--color-text) 50%, transparent)">{{item.locationLabel}}</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{tabIsChats}}" hint-placeholder-val="{{false}}">
+      <div style="padding:0 16px 90px">
+        <div style="font-family:var(--font-heading);font-size:22px;margin-bottom:14px">Чаты</div>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <sc-for list="{{chatRows}}" as="c" hint-placeholder-count="3">
+            <div onClick="{{c.onOpen}}" style="display:flex;align-items:center;gap:12px;padding:10px 4px;cursor:pointer;border-bottom:1px solid var(--color-divider)">
+              <div style="width:48px;height:48px;border-radius:999px;background:{{c.avatarBg}};color:{{c.avatarColor}};display:flex;align-items:center;justify-content:center;font-family:var(--font-heading);font-size:17px;flex:none">{{c.avatarLetter}}</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                <div style="display:flex;justify-content:space-between;gap:8px">
+                  <span style="font-size:14.5px;font-weight:700">{{c.name}}</span>
+                  <span style="font-size:11px;color:color-mix(in srgb, var(--color-text) 50%, transparent);flex:none">{{c.timeLabel}}</span>
+                </div>
+                <div style="font-size:12px;color:color-mix(in srgb, var(--color-text) 45%, transparent)">{{c.listingTitle}}</div>
+                <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0.85">{{c.lastMessage}}</div>
+              </div>
+              <sc-if value="{{c.unread}}" hint-placeholder-val="{{false}}">
+                <div style="width:9px;height:9px;border-radius:999px;background:var(--color-accent);flex:none"></div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{tabIsProfile}}" hint-placeholder-val="{{false}}">
+      <div style="padding:0 16px 90px">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+          <div style="width:64px;height:64px;border-radius:999px;background:var(--color-accent-200);color:var(--color-accent-800);display:flex;align-items:center;justify-content:center;font-family:var(--font-heading);font-size:24px;flex:none">Т</div>
+          <div style="flex:1">
+            <div style="font-family:var(--font-heading);font-size:19px">Таня Соколова</div>
+            <div style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);display:flex;align-items:center;gap:4px">
+              <svg width="13" height="13" viewBox="0 0 24 24"><polygon points="12 2.5 15 9.5 22 10 16.7 14.6 18.5 21.5 12 17.5 5.5 21.5 7.3 14.6 2 10 9 9.5" fill="var(--color-accent-500)"/></svg>
+              4.9 · 32 отзыва
+            </div>
+          </div>
+          <button style="border:1px solid var(--color-divider);border-radius:999px;padding:8px 14px;font-size:12.5px;background:transparent;color:var(--color-text);display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 20h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Изменить</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:18px">
+          <div style="flex:1;background:var(--color-accent-100);border-radius:var(--radius-md);padding:10px;text-align:center"><div style="font-family:var(--font-heading);font-size:18px;color:var(--color-accent-700)">{{myListingsCount}}</div><div style="font-size:11px;opacity:0.65">Объявления</div></div>
+          <div style="flex:1;background:var(--color-accent-2-100);border-radius:var(--radius-md);padding:10px;text-align:center"><div style="font-family:var(--font-heading);font-size:18px;color:var(--color-accent-2-800)">7</div><div style="font-size:11px;opacity:0.65">Продано</div></div>
+          <div style="flex:1;background:var(--color-accent-100);border-radius:var(--radius-md);padding:10px;text-align:center"><div style="font-family:var(--font-heading);font-size:18px;color:var(--color-accent-700)">32</div><div style="font-size:11px;opacity:0.65">Отзывы</div></div>
+        </div>
+        <div style="display:inline-flex;border:1px solid var(--color-divider);border-radius:999px;overflow:hidden;margin-bottom:16px">
+          <button onClick="{{setProfileListings}}" style="padding:7px 14px;font-size:12.5px;border:none;background:{{profileListingsBg}};color:{{profileListingsColor}}">Мои товары</button>
+          <button onClick="{{setProfileFavorites}}" style="padding:7px 14px;font-size:12.5px;border:none;border-left:1px solid var(--color-divider);background:{{profileFavoritesBg}};color:{{profileFavoritesColor}}">Избранное</button>
+          <button onClick="{{setProfileReviews}}" style="padding:7px 14px;font-size:12.5px;border:none;border-left:1px solid var(--color-divider);background:{{profileReviewsBg}};color:{{profileReviewsColor}}">Отзывы</button>
+        </div>
+
+        <sc-if value="{{profileTabIsListings}}" hint-placeholder-val="{{true}}">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
+            <sc-for list="{{myListings}}" as="item" hint-placeholder-count="3">
+              <div style="background:var(--color-surface);border-radius:calc(var(--radius-lg)*1.15);overflow:hidden;box-shadow:var(--shadow-sm);cursor:pointer" onClick="{{item.onOpen}}">
+                <div style="position:relative;width:100%;aspect-ratio:1/1"><image-slot id="phm-{{item.id}}" shape="rect" placeholder="фото товара" style="width:100%;height:100%"></image-slot></div>
+                <div style="padding:9px 11px 12px"><div style="font-family:var(--font-heading);font-size:15px;color:var(--color-accent-700)">{{item.priceLabel}}</div><div style="font-size:12px;opacity:0.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{item.title}}</div></div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{profileTabIsFavorites}}" hint-placeholder-val="{{false}}">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
+            <sc-for list="{{favoriteListings}}" as="item" hint-placeholder-count="2">
+              <div style="background:var(--color-surface);border-radius:calc(var(--radius-lg)*1.15);overflow:hidden;box-shadow:var(--shadow-sm);cursor:pointer" onClick="{{item.onOpen}}">
+                <div style="position:relative;width:100%;aspect-ratio:1/1"><image-slot id="phf-{{item.id}}" shape="rect" placeholder="фото товара" style="width:100%;height:100%"></image-slot></div>
+                <div style="padding:9px 11px 12px"><div style="font-family:var(--font-heading);font-size:15px;color:var(--color-accent-700)">{{item.priceLabel}}</div><div style="font-size:12px;opacity:0.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{item.title}}</div></div>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{noFavorites}}" hint-placeholder-val="{{false}}">
+            <div style="text-align:center;padding:30px 0;color:color-mix(in srgb, var(--color-text) 50%, transparent);font-size:13px">Пока нет избранного</div>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{profileTabIsReviews}}" hint-placeholder-val="{{false}}">
+          <div style="text-align:center;padding:30px 0;color:color-mix(in srgb, var(--color-text) 50%, transparent);font-size:13px">Пока нет отзывов</div>
+        </sc-if>
+
+        <div style="border-top:1px solid var(--color-divider);margin-top:8px;padding-top:6px">
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 2px;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 8a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 13 6 8Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 18.5a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span style="font-size:14px">Уведомления</span></div>
+          <div onClick="{{onLogout}}" style="display:flex;align-items:center;gap:12px;padding:12px 2px;cursor:pointer;color:var(--color-accent-700)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="16 17 21 12 16 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><line x1="21" y1="12" x2="9" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span style="font-size:14px">Выйти</span></div>
+        </div>
+      </div>
+    </sc-if>
+
+  </div>
+
+  <div style="flex:none;display:flex;align-items:center;justify-content:space-around;padding:8px 8px 22px;background:var(--color-bg);border-top:1px solid var(--color-divider);position:relative;z-index:2">
+    <button onClick="{{selectFeed}}" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:{{feedColor}};cursor:pointer">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M3 10.5 12 3l9 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1H9a1 1 0 0 0 1-1v-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4a1 1 0 0 0 1 1h2.5a1 1 0 0 0 1-1V9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span style="font-size:10.5px">Лента</span>
+    </button>
+    <button onClick="{{selectSearch}}" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:{{searchColor}};cursor:pointer">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7.5" stroke="currentColor" stroke-width="2.3"/><line x1="21" y1="21" x2="16.2" y2="16.2" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>
+      <span style="font-size:10.5px">Поиск</span>
+    </button>
+    <button onClick="{{startCreate}}" style="background:var(--color-accent);border:none;width:46px;height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--color-bg);margin-top:-18px;box-shadow:var(--shadow-md);cursor:pointer">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2.75" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.75" stroke-linecap="round"/></svg>
+    </button>
+    <button onClick="{{selectChats}}" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:{{chatsColor}};position:relative;cursor:pointer">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M21 11.5a8.4 8.4 0 0 1-1.2 4.4L21 20l-4.3-1.1a8.5 8.5 0 1 1 4.3-7.4Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span style="font-size:10.5px">Чаты</span>
+      <sc-if value="{{hasUnreadChats}}" hint-placeholder-val="{{false}}"><div style="position:absolute;top:-2px;right:2px;width:7px;height:7px;border-radius:999px;background:var(--color-accent)"></div></sc-if>
+    </button>
+    <button onClick="{{selectProfile}}" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:{{profileColor}};cursor:pointer">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2.3"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>
+      <span style="font-size:10.5px">Профиль</span>
+    </button>
+  </div>
+
+  <sc-if value="{{hasDetail}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;background:var(--color-bg);display:flex;flex-direction:column;z-index:20">
+      <div style="flex:1;overflow:auto">
+        <div style="position:relative;width:100%;aspect-ratio:1/1">
+          <image-slot id="phd-{{detailListing.id}}" shape="rect" placeholder="фото товара" style="width:100%;height:100%"></image-slot>
+          <button onClick="{{closeDetail}}" style="position:absolute;top:58px;left:14px;width:36px;height:36px;border:none;border-radius:999px;background:color-mix(in srgb, var(--color-bg) 85%, transparent);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);z-index:5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><polyline points="15 5 8 12 15 19" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button onClick="{{detailListing.onToggleFavorite}}" style="position:absolute;top:58px;right:14px;width:36px;height:36px;border:none;border-radius:999px;background:color-mix(in srgb, var(--color-bg) 85%, transparent);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);z-index:5"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.8-9.4C.6 7.4 2.3 3.8 6 3.2c2-.3 3.8.6 6 2.8 2.2-2.2 4-3.1 6-2.8 3.7.6 5.4 4.2 3.8 7.9-2.3 4.8-9.8 9.4-9.8 9.4Z" fill="{{detailListing.heartFill}}" stroke="{{detailListing.heartStroke}}" stroke-width="2"/></svg></button>
+        </div>
+        <div style="padding:18px 18px 0">
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <span style="font-size:11px;padding:3px 10px;border-radius:999px;background:var(--color-accent-100);color:var(--color-accent-800)">{{detailListing.categoryLabel}}</span>
+            <span style="font-size:11px;padding:3px 10px;border-radius:999px;background:var(--color-accent-2-100);color:var(--color-accent-2-800)">{{detailListing.conditionLabel}}</span>
+          </div>
+          <div style="font-family:var(--font-heading);font-size:26px;margin-bottom:4px;color:var(--color-accent-700)">{{detailListing.priceLabel}}</div>
+          <div style="font-size:16px;margin-bottom:10px">{{detailListing.title}}</div>
+          <div style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);margin-bottom:18px">{{detailListing.locationLabel}} · {{detailListing.timeLabel}}</div>
+
+          <div style="display:flex;align-items:center;gap:12px;background:var(--color-surface);border-radius:var(--radius-lg);padding:12px;margin-bottom:18px">
+            <div style="width:44px;height:44px;border-radius:999px;background:{{detailListing.avatarBg}};color:{{detailListing.avatarColor}};display:flex;align-items:center;justify-content:center;font-family:var(--font-heading);font-size:16px;flex:none">{{detailListing.sellerInitial}}</div>
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:700">{{detailListing.sellerName}}</div>
+              <div style="font-size:12px;color:color-mix(in srgb, var(--color-text) 55%, transparent);display:flex;align-items:center;gap:4px"><svg width="12" height="12" viewBox="0 0 24 24"><polygon points="12 2.5 15 9.5 22 10 16.7 14.6 18.5 21.5 12 17.5 5.5 21.5 7.3 14.6 2 10 9 9.5" fill="var(--color-accent-500)"/></svg>{{detailListing.sellerRatingLabel}}</div>
+            </div>
+          </div>
+
+          <div style="font-size:13px;line-height:1.6;opacity:0.85;margin-bottom:18px">{{detailListing.description}}</div>
+
+          <div style="display:flex;align-items:center;gap:10px;background:repeating-linear-gradient(135deg, var(--color-surface) 0 10px, var(--color-neutral-200) 10px 20px);border-radius:var(--radius-lg);padding:14px;margin-bottom:24px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-6.5-7-11.5A7 7 0 1 1 19 9.5C19 14.5 12 21 12 21Z" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="9.3" r="2.3" stroke="currentColor" stroke-width="2.2"/></svg>
+            <span style="font-size:12.5px;font-family:ui-monospace,monospace">{{detailListing.locationLabel}} · карта</span>
+          </div>
+        </div>
+      </div>
+      <div style="flex:none;display:flex;align-items:center;gap:12px;padding:14px 18px 26px;border-top:1px solid var(--color-divider);background:var(--color-bg)">
+        <div style="font-family:var(--font-heading);font-size:19px;flex:none;color:var(--color-accent-700)">{{detailListing.priceLabel}}</div>
+        <button onClick="{{detailListing.onMessage}}" style="flex:1;min-height:46px;border:none;border-radius:999px;background:var(--color-accent);color:var(--color-bg);font-family:var(--font-heading);font-size:14.5px;cursor:pointer">Написать продавцу</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{creating}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;background:var(--color-bg);display:flex;flex-direction:column;z-index:30">
+      <div style="flex:none;display:flex;align-items:center;justify-content:space-between;padding:58px 18px 14px;border-bottom:1px solid var(--color-divider)">
+        <button onClick="{{cancelCreate}}" style="border:none;background:none;color:var(--color-text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+        <div style="font-family:var(--font-heading);font-size:16px">Новое объявление</div>
+        <div style="font-size:12px;color:color-mix(in srgb, var(--color-text) 50%, transparent)">{{createStepLabel}}</div>
+      </div>
+      <div style="flex:1;overflow:auto;padding:18px">
+        <sc-if value="{{createStepIsPhotos}}" hint-placeholder-val="{{true}}">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:22px">
+            <image-slot id="create-photo-0" shape="rounded" radius="14" placeholder="Фото 1" style="width:100%;aspect-ratio:1/1"></image-slot>
+            <image-slot id="create-photo-1" shape="rounded" radius="14" placeholder="Фото 2" style="width:100%;aspect-ratio:1/1"></image-slot>
+            <image-slot id="create-photo-2" shape="rounded" radius="14" placeholder="Фото 3" style="width:100%;aspect-ratio:1/1"></image-slot>
+            <image-slot id="create-photo-3" shape="rounded" radius="14" placeholder="Фото 4" style="width:100%;aspect-ratio:1/1"></image-slot>
+          </div>
+          <div style="font-size:12px;color:color-mix(in srgb, var(--color-text) 65%, transparent);margin-bottom:8px">Категория</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+            <sc-for list="{{createCategoryChips}}" as="cat" hint-placeholder-count="5">
+              <button onClick="{{cat.onClick}}" style="padding:8px 16px;border-radius:999px;font-size:13px;border:1px solid {{cat.borderColor}};background:{{cat.bg}};color:{{cat.color}}">{{cat.name}}</button>
+            </sc-for>
+          </div>
+          <div style="font-size:12px;color:color-mix(in srgb, var(--color-text) 65%, transparent);margin-bottom:8px">Состояние</div>
+          <div style="display:flex;gap:8px">
+            <button onClick="{{setNewCondNew}}" style="flex:1;padding:10px;border-radius:999px;font-size:13px;border:1px solid {{newCondNewBorder}};background:{{newCondNewBg}};color:{{newCondNewColor}}">Новое</button>
+            <button onClick="{{setNewCondUsed}}" style="flex:1;padding:10px;border-radius:999px;font-size:13px;border:1px solid {{newCondUsedBorder}};background:{{newCondUsedBg}};color:{{newCondUsedColor}}">Б/у</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{createStepIsDetails}}" hint-placeholder-val="{{false}}">
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;flex-direction:column;gap:5px">
+              <label style="font-size:12px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Название</label>
+              <input type="text" value="{{newTitle}}" onChange="{{onNewTitleChange}}" placeholder="Что вы продаёте?" style="width:100%;min-height:44px;padding:0 16px;font-size:14px;background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;box-sizing:border-box;color:var(--color-text)"/>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px">
+              <label style="font-size:12px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Описание</label>
+              <textarea value="{{newDesc}}" onChange="{{onNewDescChange}}" placeholder="Состояние, детали, причина продажи" style="width:100%;min-height:90px;padding:10px 14px;font-size:14px;background:var(--color-surface);border:1px solid var(--color-divider);border-radius:var(--radius-md);box-sizing:border-box;color:var(--color-text);font-family:var(--font-body);resize:vertical"></textarea>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px">
+              <label style="font-size:12px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Цена, ₽</label>
+              <input type="text" value="{{newPrice}}" onChange="{{onNewPriceChange}}" placeholder="0" style="width:100%;min-height:44px;padding:0 16px;font-size:14px;background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;box-sizing:border-box;color:var(--color-text)"/>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px">
+              <label style="font-size:12px;color:color-mix(in srgb, var(--color-text) 70%, transparent)">Местоположение</label>
+              <input type="text" value="{{newLocation}}" onChange="{{onNewLocationChange}}" placeholder="Район, метро" style="width:100%;min-height:44px;padding:0 16px;font-size:14px;background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;box-sizing:border-box;color:var(--color-text)"/>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+      <div style="flex:none;padding:14px 18px 26px;border-top:1px solid var(--color-divider);display:flex;gap:10px">
+        <sc-if value="{{createStepIsDetails}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{createBack}}" style="flex:none;min-height:48px;padding:0 20px;border:1px solid var(--color-divider);border-radius:999px;background:transparent;color:var(--color-text);font-family:var(--font-heading);font-size:14px">Назад</button>
+        </sc-if>
+        <button onClick="{{createNextOrPublish}}" style="flex:1;min-height:48px;border:none;border-radius:999px;background:var(--color-accent);color:var(--color-bg);font-family:var(--font-heading);font-size:15px">{{createActionLabel}}</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{hasChat}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;background:var(--color-bg);display:flex;flex-direction:column;z-index:25">
+      <div style="flex:none;display:flex;align-items:center;gap:12px;padding:58px 16px 14px;border-bottom:1px solid var(--color-divider)">
+        <button onClick="{{closeChat}}" style="border:none;background:none;color:var(--color-text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><polyline points="15 5 8 12 15 19" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div style="width:36px;height:36px;border-radius:999px;background:var(--color-accent-2-200);color:var(--color-accent-2-800);display:flex;align-items:center;justify-content:center;font-family:var(--font-heading);font-size:14px">{{chatThread.avatarLetter}}</div>
+        <div style="font-size:15px;font-weight:700">{{chatThread.name}}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--color-surface);border-bottom:1px solid var(--color-divider)">
+        <div style="width:34px;height:34px;border-radius:10px;flex:none;background:var(--color-neutral-300)"></div>
+        <div style="flex:1;min-width:0"><div style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{chatThread.listingTitle}}</div></div>
+        <div style="font-family:var(--font-heading);font-size:13px;flex:none">{{chatThread.listingPrice}}</div>
+      </div>
+      <div style="flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{chatThread.messages}}" as="m" hint-placeholder-count="4">
+          <div style="display:flex;justify-content:{{m.align}}">
+            <div style="max-width:75%;padding:9px 13px;border-radius:16px;font-size:13.5px;background:{{m.bg}};color:{{m.color}}">{{m.text}}</div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px 26px;border-top:1px solid var(--color-divider)">
+        <input type="text" value="{{chatInput}}" onChange="{{onChatInputChange}}" placeholder="Сообщение..." style="flex:1;min-height:42px;padding:0 16px;font-size:14px;background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;color:var(--color-text)"/>
+        <button onClick="{{sendChatMessage}}" style="width:42px;height:42px;border:none;border-radius:999px;background:var(--color-accent);color:var(--color-bg);display:flex;align-items:center;justify-content:center;flex:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><polygon points="22 2 15 22 11 13 2 9 22 2" fill="currentColor"/></svg></button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toastVisible}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;left:50%;bottom:100px;transform:translateX(-50%);background:var(--color-accent-800);color:var(--color-bg);padding:12px 20px;border-radius:999px;font-size:13px;box-shadow:var(--shadow-lg);z-index:50;animation:toastIn 0.25s ease-out;white-space:nowrap">{{toastMessage}}</div>
+  </sc-if>
+
+</div>
+</sc-if>
+
+</div>
+</x-import>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:480,&quot;height&quot;:900},&quot;requireLoginGate&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Поведение&quot;}}">
+const CATEGORIES = ['Все','Электроника','Одежда','Дом','Транспорт','Хобби'];
+
+const RAW_LISTINGS = [
+  {id:1, title:'Велосипед "Аист", городской', price:8500, category:'Транспорт', condition:'Б/у', location:'Тульская', time:'2 дня', desc:'Классический городской велосипед, недавно обслужен, новые тормозные колодки. Продаю в связи с переездом.', mine:true},
+  {id:2, title:'Кожаная куртка, размер M', price:4200, category:'Одежда', condition:'Новое', location:'Сокол', time:'5 ч', desc:'Новая куртка из натуральной кожи, бирка на месте, размер не подошёл.'},
+  {id:3, title:'Наушники Sony WH-1000XM4', price:15000, category:'Электроника', condition:'Б/у', location:'Аэропорт', time:'1 день', desc:'Полный комплект с коробкой и кабелями, шумоподавление работает отлично.', mine:true},
+  {id:4, title:'Диван угловой, серый', price:22000, category:'Дом', condition:'Б/у', location:'Бабушкинская', time:'3 дня', desc:'Удобный угловой диван, немного потёрт снизу, механизм раскладки исправен.'},
+  {id:5, title:'Гитара акустическая Yamaha', price:9800, category:'Хобби', condition:'Б/у', location:'Курская', time:'6 ч', desc:'Хорошее звучание, новые струны, в комплекте чехол.'},
+  {id:6, title:'Настольная лампа, винтаж', price:1500, category:'Дом', condition:'Новое', location:'Парк Культуры', time:'1 день', desc:'Латунная лампа в стиле ретро, рабочая, не использовалась.'},
+  {id:7, title:'Фотоаппарат Canon EOS 200D', price:27000, category:'Электроника', condition:'Б/у', location:'Динамо', time:'4 дня', desc:'Комплект с китовым объективом 18-55, отличное состояние, минимальный пробег затвора.', mine:true},
+  {id:8, title:'Ролики Rollerblade, 42 размер', price:3200, category:'Хобби', condition:'Б/у', location:'ВДНХ', time:'2 дня', desc:'Использовались один сезон, все колёса ровные.'},
+  {id:9, title:'iPhone 12, 128GB', price:32000, category:'Электроника', condition:'Б/у', location:'Спортивная', time:'8 ч', desc:'Аккумулятор 87%, без трещин и царапин, коробка и кабель в комплекте.'},
+  {id:10, title:'Книги по дизайну, набор 5 шт', price:900, category:'Хобби', condition:'Б/у', location:'Чистые пруды', time:'2 дня', desc:'Классика графического дизайна на русском и английском.'},
+];
+
+const CHATS_SEED = [
+  {id:1, listingId:9, name:'Игорь', avatarLetter:'И', unread:true, time:'12:40', messages:[
+    {fromMe:false, text:'Здравствуйте! Телефон ещё продаётся?'},
+    {fromMe:true, text:'Да, актуально'},
+    {fromMe:false, text:'Можно скинуть фото аккумулятора в настройках?'},
+  ]},
+  {id:2, listingId:4, name:'Марина', avatarLetter:'М', unread:false, time:'вчера', messages:[
+    {fromMe:false, text:'Диван ещё на месте?'},
+    {fromMe:true, text:'Да, забрать можно в выходные'},
+  ]},
+  {id:3, listingId:5, name:'Дима', avatarLetter:'Д', unread:true, time:'вчера', messages:[
+    {fromMe:false, text:'Готовы уступить в цене?'},
+  ]},
+];
+
+const fmtPrice = (n) => n.toLocaleString('ru-RU') + ' ₽';
+
+class Component extends DCLogic {
+  state = {
+    screen: this.props.requireLoginGate === false ? 'app' : 'auth',
+    authMode: 'login',
+    tab: 'feed',
+    activeCategory: 'Все',
+    favorites: {},
+    listings: RAW_LISTINGS,
+    detailId: null,
+    chatId: null,
+    chats: CHATS_SEED.map(c => ({...c})),
+    chatInput: '',
+    creating: false,
+    createStep: 0,
+    newCategory: 'Электроника',
+    newCondition: 'Б/у',
+    newTitle: '', newDesc: '', newPrice: '', newLocation: '',
+    searchQuery: '',
+    filtersOpen: false,
+    filterCondition: 'any',
+    profileTab: 'listings',
+    toastMessage: '',
+    toastVisible: false,
+  };
+
+  showToast(msg) {
+    this.setState({ toastMessage: msg, toastVisible: true });
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => this.setState({ toastVisible: false }), 2200);
+  }
+
+  toggleFavorite(id) {
+    return (e) => {
+      if (e) e.stopPropagation();
+      this.setState(s => ({ favorites: { ...s.favorites, [id]: !s.favorites[id] } }));
+    };
+  }
+
+  openDetail(id) { return () => this.setState({ detailId: id }); }
+
+  buildListingVM(l) {
+    const fav = !!this.state.favorites[l.id];
+    const warm = l.id % 2 === 0;
+    return {
+      id: l.id, title: l.title, priceLabel: fmtPrice(l.price),
+      categoryLabel: l.category, conditionLabel: l.condition,
+      locationLabel: l.location, timeLabel: l.time, description: l.desc,
+      heartFill: fav ? 'var(--color-accent)' : 'transparent',
+      heartStroke: fav ? 'var(--color-accent)' : 'var(--color-text)',
+      onOpen: this.openDetail(l.id),
+      onToggleFavorite: this.toggleFavorite(l.id),
+      avatarBg: warm ? 'var(--color-accent-200)' : 'var(--color-accent-2-200)',
+      avatarColor: warm ? 'var(--color-accent-800)' : 'var(--color-accent-2-800)',
+      sellerName: l.mine ? 'Таня Соколова' : ['Игорь К.','Марина В.','Дима С.','Олег П.'][l.id % 4],
+      sellerInitial: l.mine ? 'Т' : ['И','М','Д','О'][l.id % 4],
+      sellerRatingLabel: (4.5 + (l.id % 5) * 0.1).toFixed(1) + ' · ' + (10 + l.id * 3) + ' отзывов',
+      onMessage: () => { this.setState({ detailId: null }); this.openChatForListing(l); },
+    };
+  }
+
+  openChatForListing(l) {
+    let existing = this.state.chats.find(c => c.listingId === l.id);
+    if (!existing) {
+      existing = { id: Date.now(), listingId: l.id, name: 'Продавец', avatarLetter: 'П', unread: false, time: 'сейчас', messages: [] };
+      this.setState(s => ({ chats: [existing, ...s.chats] }));
+    }
+    this.setState({ chatId: existing.id, tab: 'chats' });
+  }
+
+  renderVals() {
+    const s = this.state;
+    const isAuth = s.screen === 'auth';
+    const isApp = s.screen === 'app';
+    const catColor = (name) => {
+      const active = s.activeCategory === name;
+      return {
+        name, onClick: () => this.setState({ activeCategory: name }),
+        bg: active ? 'var(--color-accent)' : 'var(--color-accent-2-100)',
+        color: active ? 'var(--color-bg)' : 'var(--color-accent-2-800)',
+        borderColor: active ? 'var(--color-accent)' : 'transparent',
+      };
+    };
+    const categoryChips = CATEGORIES.map(catColor);
+
+    const feedListings = s.listings
+      .filter(l => s.activeCategory === 'Все' || l.category === s.activeCategory)
+      .map(l => this.buildListingVM(l));
+
+    const q = s.searchQuery.trim().toLowerCase();
+    const searchResults = s.listings
+      .filter(l => (s.activeCategory === 'Все' || l.category === s.activeCategory))
+      .filter(l => s.filterCondition === 'any' || (s.filterCondition === 'new' ? l.condition === 'Новое' : l.condition === 'Б/у'))
+      .filter(l => !q || l.title.toLowerCase().includes(q))
+      .map(l => this.buildListingVM(l));
+
+    const detailListing = s.detailId != null ? this.buildListingVM(s.listings.find(l => l.id === s.detailId)) : null;
+
+    const chatRows = s.chats.map(c => {
+      const listing = s.listings.find(l => l.id === c.listingId);
+      const last = c.messages[c.messages.length - 1];
+      const warm = c.id % 2 === 0;
+      return {
+        id: c.id, name: c.name, avatarLetter: c.avatarLetter, unread: c.unread,
+        avatarBg: warm ? 'var(--color-accent-200)' : 'var(--color-accent-2-200)',
+        avatarColor: warm ? 'var(--color-accent-800)' : 'var(--color-accent-2-800)',
+        timeLabel: c.time, listingTitle: listing ? listing.title : '', lastMessage: last ? last.text : '',
+        onOpen: () => this.setState(st => ({ chatId: c.id, chats: st.chats.map(x => x.id === c.id ? { ...x, unread: false } : x) })),
+      };
+    });
+    const hasUnreadChats = s.chats.some(c => c.unread);
+
+    const chatData = s.chatId != null ? s.chats.find(c => c.id === s.chatId) : null;
+    const chatListing = chatData ? s.listings.find(l => l.id === chatData.listingId) : null;
+    const chatThread = chatData ? {
+      name: chatData.name, avatarLetter: chatData.avatarLetter,
+      listingTitle: chatListing ? chatListing.title : '',
+      listingPrice: chatListing ? fmtPrice(chatListing.price) : '',
+      messages: chatData.messages.map((m, i) => ({
+        id: i, text: m.text, align: m.fromMe ? 'flex-end' : 'flex-start',
+        bg: m.fromMe ? 'var(--color-accent)' : 'var(--color-surface)',
+        color: m.fromMe ? 'var(--color-bg)' : 'var(--color-text)',
+      })),
+    } : null;
+
+    const myListings = s.listings.filter(l => l.mine).map(l => this.buildListingVM(l));
+    const favoriteListings = s.listings.filter(l => s.favorites[l.id]).map(l => this.buildListingVM(l));
+
+    const condBtn = (val, label) => {
+      const active = s.filterCondition === val;
+      return {
+        [`cond${label}Bg`]: active ? 'var(--color-accent)' : 'transparent',
+      };
+    };
+    const condActive = (val) => s.filterCondition === val;
+
+    const newCondActive = (val) => s.newCondition === val;
+
+    return {
+      isAuth, isApp,
+      isLoginMode: s.authMode === 'login', isRegisterMode: s.authMode === 'register',
+      switchToRegister: (e) => { e.preventDefault(); this.setState({ authMode: 'register' }); },
+      switchToLogin: (e) => { e.preventDefault(); this.setState({ authMode: 'login' }); },
+      enterApp: () => this.setState({ screen: 'app' }),
+      onLogout: () => this.setState({ screen: 'auth', tab: 'feed' }),
+
+      tabIsFeed: s.tab === 'feed', tabIsSearch: s.tab === 'search', tabIsChats: s.tab === 'chats', tabIsProfile: s.tab === 'profile',
+      selectFeed: () => this.setState({ tab: 'feed' }),
+      selectSearch: () => this.setState({ tab: 'search' }),
+      selectChats: () => this.setState({ tab: 'chats' }),
+      selectProfile: () => this.setState({ tab: 'profile' }),
+      feedColor: s.tab === 'feed' ? 'var(--color-accent)' : 'var(--color-text)',
+      searchColor: s.tab === 'search' ? 'var(--color-accent)' : 'var(--color-text)',
+      chatsColor: s.tab === 'chats' ? 'var(--color-accent)' : 'var(--color-text)',
+      profileColor: s.tab === 'profile' ? 'var(--color-accent)' : 'var(--color-text)',
+      hasUnreadChats,
+
+      categoryChips, createCategoryChips: CATEGORIES.filter(c => c !== 'Все').map(name => {
+        const active = s.newCategory === name;
+        return { name, onClick: () => this.setState({ newCategory: name }),
+          bg: active ? 'var(--color-accent)' : 'var(--color-surface)',
+          color: active ? 'var(--color-bg)' : 'var(--color-text)',
+          borderColor: active ? 'var(--color-accent)' : 'var(--color-divider)' };
+      }),
+      feedListings,
+
+      searchQuery: s.searchQuery,
+      onSearchChange: (e) => this.setState({ searchQuery: e.target.value }),
+      searchResults, searchResultsLabel: searchResults.length + ' объявлений',
+      filtersOpen: s.filtersOpen, toggleFilters: () => this.setState(st => ({ filtersOpen: !st.filtersOpen })),
+      filterBtnBg: s.filtersOpen ? 'var(--color-accent)' : 'var(--color-surface)',
+      filterBtnColor: s.filtersOpen ? 'var(--color-bg)' : 'var(--color-text)',
+      setCondAny: () => this.setState({ filterCondition: 'any' }),
+      setCondNew: () => this.setState({ filterCondition: 'new' }),
+      setCondUsed: () => this.setState({ filterCondition: 'used' }),
+      condAnyBg: condActive('any') ? 'var(--color-accent)' : 'transparent', condAnyColor: condActive('any') ? 'var(--color-bg)' : 'var(--color-text)', condAnyBorder: condActive('any') ? 'var(--color-accent)' : 'var(--color-divider)',
+      condNewBg: condActive('new') ? 'var(--color-accent)' : 'transparent', condNewColor: condActive('new') ? 'var(--color-bg)' : 'var(--color-text)', condNewBorder: condActive('new') ? 'var(--color-accent)' : 'var(--color-divider)',
+      condUsedBg: condActive('used') ? 'var(--color-accent)' : 'transparent', condUsedColor: condActive('used') ? 'var(--color-bg)' : 'var(--color-text)', condUsedBorder: condActive('used') ? 'var(--color-accent)' : 'var(--color-divider)',
+
+      chatRows,
+      hasDetail: s.detailId != null, detailListing,
+      closeDetail: () => this.setState({ detailId: null }),
+
+      hasChat: s.chatId != null, chatThread,
+      closeChat: () => this.setState({ chatId: null }),
+      chatInput: s.chatInput,
+      onChatInputChange: (e) => this.setState({ chatInput: e.target.value }),
+      sendChatMessage: () => {
+        if (!s.chatInput.trim()) return;
+        this.setState(st => ({
+          chats: st.chats.map(c => c.id === st.chatId ? { ...c, messages: [...c.messages, { fromMe: true, text: st.chatInput.trim() }] } : c),
+          chatInput: '',
+        }));
+      },
+
+      creating: s.creating, startCreate: () => this.setState({ creating: true, createStep: 0 }),
+      cancelCreate: () => this.setState({ creating: false, createStep: 0, newTitle: '', newDesc: '', newPrice: '', newLocation: '' }),
+      createStepIsPhotos: s.createStep === 0, createStepIsDetails: s.createStep === 1,
+      createStepLabel: s.createStep === 0 ? 'Шаг 1 из 2' : 'Шаг 2 из 2',
+      createActionLabel: s.createStep === 0 ? 'Далее' : 'Опубликовать',
+      createBack: () => this.setState({ createStep: 0 }),
+      createNextOrPublish: () => {
+        if (s.createStep === 0) { this.setState({ createStep: 1 }); return; }
+        const price = parseInt(s.newPrice, 10) || 0;
+        const newItem = {
+          id: Date.now(), title: s.newTitle || 'Новое объявление', price,
+          category: s.newCategory, condition: s.newCondition,
+          location: s.newLocation || 'Не указано', time: 'сейчас',
+          desc: s.newDesc || '', mine: true,
+        };
+        this.setState(st => ({
+          listings: [newItem, ...st.listings], creating: false, createStep: 0,
+          newTitle: '', newDesc: '', newPrice: '', newLocation: '', tab: 'feed',
+        }));
+        this.showToast('Объявление опубликовано!');
+      },
+      setNewCondNew: () => this.setState({ newCondition: 'Новое' }),
+      setNewCondUsed: () => this.setState({ newCondition: 'Б/у' }),
+      newCondNewBg: newCondActive('Новое') ? 'var(--color-accent)' : 'transparent', newCondNewColor: newCondActive('Новое') ? 'var(--color-bg)' : 'var(--color-text)', newCondNewBorder: newCondActive('Новое') ? 'var(--color-accent)' : 'var(--color-divider)',
+      newCondUsedBg: newCondActive('Б/у') ? 'var(--color-accent)' : 'transparent', newCondUsedColor: newCondActive('Б/у') ? 'var(--color-bg)' : 'var(--color-text)', newCondUsedBorder: newCondActive('Б/у') ? 'var(--color-accent)' : 'var(--color-divider)',
+      newTitle: s.newTitle, onNewTitleChange: (e) => this.setState({ newTitle: e.target.value }),
+      newDesc: s.newDesc, onNewDescChange: (e) => this.setState({ newDesc: e.target.value }),
+      newPrice: s.newPrice, onNewPriceChange: (e) => this.setState({ newPrice: e.target.value }),
+      newLocation: s.newLocation, onNewLocationChange: (e) => this.setState({ newLocation: e.target.value }),
+
+      myListingsCount: s.listings.filter(l => l.mine).length,
+      profileTabIsListings: s.profileTab === 'listings', profileTabIsFavorites: s.profileTab === 'favorites', profileTabIsReviews: s.profileTab === 'reviews',
+      setProfileListings: () => this.setState({ profileTab: 'listings' }),
+      setProfileFavorites: () => this.setState({ profileTab: 'favorites' }),
+      setProfileReviews: () => this.setState({ profileTab: 'reviews' }),
+      profileListingsBg: s.profileTab === 'listings' ? 'var(--color-accent)' : 'transparent', profileListingsColor: s.profileTab === 'listings' ? 'var(--color-bg)' : 'var(--color-text)',
+      profileFavoritesBg: s.profileTab === 'favorites' ? 'var(--color-accent)' : 'transparent', profileFavoritesColor: s.profileTab === 'favorites' ? 'var(--color-bg)' : 'var(--color-text)',
+      profileReviewsBg: s.profileTab === 'reviews' ? 'var(--color-accent)' : 'transparent', profileReviewsColor: s.profileTab === 'reviews' ? 'var(--color-bg)' : 'var(--color-text)',
+      myListings, favoriteListings, noFavorites: favoriteListings.length === 0,
+
+      toastVisible: s.toastVisible, toastMessage: s.toastMessage,
+    };
+  }
+}
+
+</script>
+</body>
+</html>
