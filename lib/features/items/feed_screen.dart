@@ -119,12 +119,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(10, topInset, 10, 100),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        childAspectRatio: 0.56,
-      ),
+      gridDelegate: const ItemCardGridDelegate(),
       itemCount: state.items.length + (state.hasMore ? 1 : 0),
       itemBuilder: (context, index) {
         if (index >= state.items.length) {
@@ -132,6 +127,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         }
         final item = state.items[index];
         return ItemCard(
+          key: ValueKey(item.id),
           item: item,
           showFavoriteButton: true,
           onTap: () => context.push('/items/${item.id}'),

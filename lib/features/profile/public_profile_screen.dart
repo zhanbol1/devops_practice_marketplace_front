@@ -76,16 +76,12 @@ class PublicProfileScreen extends ConsumerWidget {
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 0.56,
-                  ),
+                  gridDelegate: const ItemCardGridDelegate(),
                   itemCount: profile.items.length,
                   itemBuilder: (context, index) {
                     final item = profile.items[index];
                     return ItemCard(
+                      key: ValueKey(item.id),
                       item: item,
                       onTap: () => context.push('/items/${item.id}'),
                     );

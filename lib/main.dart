@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/app_viewport.dart';
 import 'core/auth_session.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
@@ -28,6 +29,7 @@ class MarketplaceApp extends ConsumerWidget {
       theme: buildAppTheme(Brightness.light),
       darkTheme: buildAppTheme(Brightness.dark),
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => AppViewport(child: child!),
     );
   }
 }

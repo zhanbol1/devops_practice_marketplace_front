@@ -1,7 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:marketplace/core/theme.dart';
+import 'package:marketplace/core/app_viewport.dart';
+import 'package:marketplace/features/auth/login_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,4 +59,41 @@ void main() {
       await GoogleFonts.pendingFonts();
     },
   );
+  testWidgets('forms stay centered on desktop and fit a phone screen', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    for (final width in [1920.0, 360.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(home: AppViewport(child: LoginScreen())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final emailField = find.byType(TextFormField).first;
+      final fieldRect = tester.getRect(emailField);
+      expect(fieldRect.width, width > 440 ? 392 : width - 48);
+      expect(fieldRect.center.dx, width / 2);
+      final loginContext = tester.element(find.byType(LoginScreen));
+      expect(MediaQuery.sizeOf(loginContext).width, width > 720 ? 720 : width);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Create an account'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextFormField), findsNWidgets(3));
+      for (final field in find.byType(TextFormField).evaluate()) {
+        expect(
+          tester.getSize(find.byWidget(field.widget)).width,
+          fieldRect.width,
+        );
+      }
+      // Reset form state before testing the next viewport.
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+    await GoogleFonts.pendingFonts();
+  });
 }

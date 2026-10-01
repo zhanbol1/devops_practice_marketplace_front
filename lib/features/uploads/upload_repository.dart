@@ -9,12 +9,14 @@ class UploadRepository {
 
   final Dio _dio;
 
-  /// Uploads an image file and returns its public URL.
-  Future<String> uploadImage(String filePath) async {
+  /// Uploads image bytes from a browser or device and returns the public URL.
+  Future<String> uploadImage(
+    List<int> bytes, {
+    required String filename,
+  }) async {
     try {
-      final fileName = filePath.split(RegExp(r'[\\/]')).last;
       final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+        'file': MultipartFile.fromBytes(bytes, filename: filename),
       });
       final response = await _dio.post('/uploads/images', data: formData);
       return response.data['url'] as String;

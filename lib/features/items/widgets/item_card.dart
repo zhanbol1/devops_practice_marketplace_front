@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -82,17 +84,33 @@ class ItemCard extends ConsumerWidget {
                   AspectRatio(
                     aspectRatio: 1,
                     child: item.images.isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: item.images.first,
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => Container(
-                              color: colorScheme.surfaceContainerHigh,
-                            ),
-                            errorWidget: (context, url, error) => Container(
-                              color: colorScheme.surfaceContainerHigh,
-                              child: const Icon(Icons.broken_image_outlined),
-                            ),
-                          )
+                        ? kIsWeb
+                              ? Image.network(
+                                  item.images.first,
+                                  key: ValueKey(item.images.first),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Container(
+                                        color: colorScheme.surfaceContainerHigh,
+                                        child: const Icon(
+                                          Icons.broken_image_outlined,
+                                        ),
+                                      ),
+                                )
+                              : CachedNetworkImage(
+                                  imageUrl: item.images.first,
+                                  fit: BoxFit.cover,
+                                  placeholder: (context, url) => Container(
+                                    color: colorScheme.surfaceContainerHigh,
+                                  ),
+                                  errorWidget: (context, url, error) =>
+                                      Container(
+                                        color: colorScheme.surfaceContainerHigh,
+                                        child: const Icon(
+                                          Icons.broken_image_outlined,
+                                        ),
+                                      ),
+                                )
                         : Container(
                             color: colorScheme.surfaceContainerHigh,
                             child: const Icon(Icons.image_outlined, size: 28),
@@ -150,7 +168,16 @@ class ItemCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12.5),
                     ),
-                    const SizedBox(height: 2),
+                    if (item.description?.trim().isNotEmpty ?? false) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        item.description!.trim(),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, height: 1.25),
+                      ),
+                    ],
+                    const SizedBox(height: 4),
                     Text(
                       _relativeTime(item.createdAt),
                       maxLines: 1,
@@ -233,4 +260,21 @@ String _relativeTime(DateTime dateTime) {
   if (diff.inHours < 24) return '${diff.inHours}h ago';
   if (diff.inDays < 7) return '${diff.inDays}d ago';
   return '${(diff.inDays / 7).floor()}w ago';
+}
+
+/// A square photo plus a fixed text area, even on wide browser windows.
+class ItemCardGridDelegate extends SliverGridDelegateWithFixedCrossAxisCount {
+  const ItemCardGridDelegate()
+    : super(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8);
+
+  @override
+  SliverGridLayout getLayout(SliverConstraints constraints) {
+    final cardWidth = (constraints.crossAxisExtent - 16) / 3;
+    return SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: crossAxisCount,
+      mainAxisSpacing: mainAxisSpacing,
+      crossAxisSpacing: crossAxisSpacing,
+      mainAxisExtent: cardWidth + 140,
+    ).getLayout(constraints);
+  }
 }

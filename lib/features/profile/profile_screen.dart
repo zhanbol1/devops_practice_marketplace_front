@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -142,17 +142,12 @@ class ProfileScreen extends ConsumerWidget {
                     return GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                            childAspectRatio: 0.56,
-                          ),
+                      gridDelegate: const ItemCardGridDelegate(),
                       itemCount: listings.length,
                       itemBuilder: (context, index) {
                         final item = listings[index];
                         return ItemCard(
+                          key: ValueKey(item.id),
                           item: item,
                           showOwnerActions: true,
                           onChanged: () => ref.invalidate(myProfileProvider),
@@ -177,16 +172,19 @@ class ProfileScreen extends ConsumerWidget {
     );
     if (picked == null || !context.mounted) return;
 
-    final croppedPath = await showDialog<String>(
+    final pickedBytes = await picked.readAsBytes();
+    if (!context.mounted) return;
+
+    final croppedBytes = await showDialog<Uint8List>(
       context: context,
-      builder: (context) => _AvatarCropDialog(imagePath: picked.path),
+      builder: (context) => _AvatarCropDialog(imageBytes: pickedBytes),
     );
-    if (croppedPath == null) return;
+    if (croppedBytes == null || !context.mounted) return;
 
     try {
       final url = await ref
           .read(uploadRepositoryProvider)
-          .uploadImage(croppedPath);
+          .uploadImage(croppedBytes, filename: 'avatar.png');
       await ref.read(profileRepositoryProvider).updateMyProfile(avatarUrl: url);
       ref.invalidate(myProfileProvider);
     } on ApiException catch (e) {
@@ -267,12 +265,12 @@ class _AvatarEditButton extends StatelessWidget {
 }
 
 /// Lets the user drag/pinch the picked photo to reposition it within the
-/// circular avatar frame before saving. Resolves with the path to a cropped
+/// circular avatar frame before saving. Resolves with the bytes of a cropped
 /// PNG capturing exactly what's shown in the frame, or null if cancelled.
 class _AvatarCropDialog extends StatefulWidget {
-  const _AvatarCropDialog({required this.imagePath});
+  const _AvatarCropDialog({required this.imageBytes});
 
-  final String imagePath;
+  final Uint8List imageBytes;
 
   @override
   State<_AvatarCropDialog> createState() => _AvatarCropDialogState();
@@ -323,8 +321,8 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
                         transform: Matrix4.identity()
                           ..translateByDouble(_offset.dx, _offset.dy, 0, 1)
                           ..scaleByDouble(_scale, _scale, _scale, 1),
-                        child: Image.file(
-                          File(widget.imagePath),
+                        child: Image.memory(
+                          widget.imageBytes,
                           fit: BoxFit.cover,
                           width: _frameSize,
                           height: _frameSize,
@@ -368,12 +366,8 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
     final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
     final bytes = byteData!.buffer.asUint8List();
 
-    final file = File(
-      '${Directory.systemTemp.path}/avatar_${DateTime.now().millisecondsSinceEpoch}.png',
-    );
-    await file.writeAsBytes(bytes);
-
-    if (mounted) Navigator.pop(context, file.path);
+    image.dispose();
+    if (mounted) Navigator.pop(context, bytes);
   }
 }
 
@@ -394,16 +388,12 @@ class FavoritesScreen extends ConsumerWidget {
           }
           return GridView.builder(
             padding: const EdgeInsets.all(12),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 0.56,
-            ),
+            gridDelegate: const ItemCardGridDelegate(),
             itemCount: items.length,
             itemBuilder: (context, index) {
               final item = items[index];
               return ItemCard(
+                key: ValueKey(item.id),
                 item: item,
                 showFavoriteButton: true,
                 onTap: () => context.push('/items/${item.id}'),

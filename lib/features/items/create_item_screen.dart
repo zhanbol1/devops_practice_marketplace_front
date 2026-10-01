@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +13,7 @@ import '../../models/item.dart';
 import '../profile/profile_repository.dart';
 import '../uploads/upload_repository.dart';
 import 'items_repository.dart';
+import 'feed_controller.dart';
 
 /// Handles both create (item == null) and edit (item != null) flows.
 class CreateItemScreen extends ConsumerStatefulWidget {
@@ -35,7 +36,7 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
   );
   late String? _selectedCategory = widget.item?.category ?? itemCategories.last;
   late final List<String> _imageUrls = List.of(widget.item?.images ?? []);
-  final List<XFile> _pendingImages = [];
+  final List<({Uint8List bytes, String name})> _pendingImages = [];
   bool _saving = false;
 
   bool get _isEditing => widget.item != null;
@@ -53,6 +54,13 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
     final picked = await picker.pickMultiImage(imageQuality: 85);
     if (picked.isEmpty || !mounted) return;
 
+    final images = await Future.wait(
+      picked.map(
+        (file) async => (bytes: await file.readAsBytes(), name: file.name),
+      ),
+    );
+    if (!mounted) return;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -68,8 +76,8 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) => ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.file(
-                File(picked[index].path),
+              child: Image.memory(
+                images[index].bytes,
                 width: 80,
                 height: 96,
                 fit: BoxFit.cover,
@@ -89,15 +97,15 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
-    setState(() => _pendingImages.addAll(picked));
+    if (confirmed != true || !mounted) return;
+    setState(() => _pendingImages.addAll(images));
   }
 
   Future<List<String>> _uploadPendingImages() async {
     final repo = ref.read(uploadRepositoryProvider);
     final urls = <String>[];
     for (final image in _pendingImages) {
-      urls.add(await repo.uploadImage(image.path));
+      urls.add(await repo.uploadImage(image.bytes, filename: image.name));
     }
     return urls;
   }
@@ -140,6 +148,7 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
         );
       }
       ref.invalidate(myProfileProvider);
+      await ref.read(feedControllerProvider.notifier).refresh();
       if (mounted) context.pop();
     } on ApiException catch (e) {
       _showError(e.message);
@@ -300,7 +309,7 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
           ),
           ..._pendingImages.map(
             (file) => _ImageThumb(
-              filePath: file.path,
+              imageBytes: file.bytes,
               onRemove: () => setState(() => _pendingImages.remove(file)),
             ),
           ),
@@ -336,10 +345,10 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
 }
 
 class _ImageThumb extends StatelessWidget {
-  const _ImageThumb({this.imageUrl, this.filePath, required this.onRemove});
+  const _ImageThumb({this.imageUrl, this.imageBytes, required this.onRemove});
 
   final String? imageUrl;
-  final String? filePath;
+  final Uint8List? imageBytes;
   final VoidCallback onRemove;
 
   @override
@@ -358,7 +367,7 @@ class _ImageThumb extends StatelessWidget {
                 onTap: () => _openPreview(context),
                 child: imageUrl != null
                     ? Image.network(imageUrl!, fit: BoxFit.cover)
-                    : Image.file(File(filePath!), fit: BoxFit.cover),
+                    : Image.memory(imageBytes!, fit: BoxFit.cover),
               ),
             ),
           ),
@@ -392,7 +401,7 @@ class _ImageThumb extends StatelessWidget {
             InteractiveViewer(
               child: imageUrl != null
                   ? Image.network(imageUrl!)
-                  : Image.file(File(filePath!)),
+                  : Image.memory(imageBytes!),
             ),
             IconButton(
               onPressed: () => Navigator.pop(context),

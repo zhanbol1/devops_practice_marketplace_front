@@ -67,149 +67,154 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.accent500,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outline,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 56,
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.accent500,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        'M',
-                        style: GoogleFonts.unbounded(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                        child: Text(
+                          'M',
+                          style: GoogleFonts.unbounded(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Marketplace',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _registering
-                        ? 'Create your account'
-                        : 'Sign in to your account',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.55),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Marketplace',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium,
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(labelText: 'Email'),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Email is required';
-                      }
-                      if (!value.contains('@')) {
-                        return 'Enter a valid email';
-                      }
-                      return null;
-                    },
-                    enabled: !_loading,
-                  ),
-                  if (_registering) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _registering
+                          ? 'Create your account'
+                          : 'Sign in to your account',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(labelText: 'Email'),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Email is required';
+                        }
+                        if (!value.contains('@')) {
+                          return 'Enter a valid email';
+                        }
+                        return null;
+                      },
+                      enabled: !_loading,
+                    ),
+                    if (_registering) ...[
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _nameController,
+                        enabled: !_loading,
+                        autofillHints: const [AutofillHints.name],
+                        decoration: const InputDecoration(
+                          labelText: 'Full name',
+                        ),
+                        validator: (value) {
+                          final length = value?.trim().length ?? 0;
+                          return length < 2 || length > 255
+                              ? 'Use 2–255 characters'
+                              : null;
+                        },
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     TextFormField(
-                      controller: _nameController,
+                      controller: _passwordController,
                       enabled: !_loading,
-                      autofillHints: const [AutofillHints.name],
-                      decoration: const InputDecoration(labelText: 'Full name'),
-                      validator: (value) {
-                        final length = value?.trim().length ?? 0;
-                        return length < 2 || length > 255
-                            ? 'Use 2–255 characters'
-                            : null;
-                      },
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _passwordController,
-                    enabled: !_loading,
-                    obscureText: _obscurePassword,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    autofillHints: [
-                      _registering
-                          ? AutofillHints.newPassword
-                          : AutofillHints.password,
-                    ],
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      suffixIcon: IconButton(
-                        tooltip: _obscurePassword
-                            ? 'Show password'
-                            : 'Hide password',
-                        onPressed: () => setState(
-                          () => _obscurePassword = !_obscurePassword,
-                        ),
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility
-                              : Icons.visibility_off,
+                      obscureText: _obscurePassword,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      autofillHints: [
+                        _registering
+                            ? AutofillHints.newPassword
+                            : AutofillHints.password,
+                      ],
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        suffixIcon: IconButton(
+                          tooltip: _obscurePassword
+                              ? 'Show password'
+                              : 'Hide password',
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                          ),
                         ),
                       ),
+                      validator: (value) {
+                        final length = value?.length ?? 0;
+                        return length < 8 || length > 128
+                            ? 'Use 8–128 characters'
+                            : null;
+                      },
+                      onFieldSubmitted: (_) {
+                        if (!_loading) _submit();
+                      },
                     ),
-                    validator: (value) {
-                      final length = value?.length ?? 0;
-                      return length < 8 || length > 128
-                          ? 'Use 8–128 characters'
-                          : null;
-                    },
-                    onFieldSubmitted: (_) {
-                      if (!_loading) _submit();
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _loading ? null : _submit,
-                    child: _loading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(_registering ? 'Create account' : 'Sign in'),
-                  ),
-                  TextButton(
-                    onPressed: _loading
-                        ? null
-                        : () {
-                            _formKey.currentState?.reset();
-                            setState(() => _registering = !_registering);
-                          },
-                    child: Text(
-                      _registering
-                          ? 'Already have an account? Sign in'
-                          : 'Create an account',
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _loading ? null : _submit,
+                      child: _loading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(_registering ? 'Create account' : 'Sign in'),
                     ),
-                  ),
-                ],
+                    TextButton(
+                      onPressed: _loading
+                          ? null
+                          : () {
+                              _formKey.currentState?.reset();
+                              setState(() => _registering = !_registering);
+                            },
+                      child: Text(
+                        _registering
+                            ? 'Already have an account? Sign in'
+                            : 'Create an account',
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
