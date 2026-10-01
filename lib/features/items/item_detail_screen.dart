@@ -217,7 +217,10 @@ class ItemDetailScreen extends ConsumerWidget {
                   try {
                     final room = await repo.createOrGetRoom(item.id);
                     if (context.mounted) {
-                      context.push('/chats/${room.id}', extra: room);
+                      context.push(
+                        '/chats/${room.id}?attachListing=1',
+                        extra: room,
+                      );
                     }
                   } on ApiException catch (e) {
                     if (context.mounted) {

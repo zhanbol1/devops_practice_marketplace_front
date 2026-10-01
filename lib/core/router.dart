@@ -49,6 +49,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return ChatRoomScreen(
             roomId: state.pathParameters['id']!,
             room: room,
+            attachListing: state.uri.queryParameters['attachListing'] == '1',
           );
         },
       ),

@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/auth_session.dart';
 
 import '../../core/config.dart';
 import '../../models/chat.dart';
@@ -59,3 +62,13 @@ class ChatSocketService {
     await _messageController.close();
   }
 }
+
+/// Each screen owns and disposes the connection returned by this factory.
+final chatSocketFactoryProvider = Provider<ChatSocketService Function(String)>((
+  ref,
+) {
+  return (roomId) => ChatSocketService(
+    roomId,
+    accessToken: () => ref.read(authSessionProvider).accessToken,
+  );
+});

@@ -3,17 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/auth_session.dart';
 import '../../models/chat.dart';
 import '../profile/profile_repository.dart';
 import 'chat_repository.dart';
 import 'chat_socket_service.dart';
 
 class ChatRoomScreen extends ConsumerStatefulWidget {
-  const ChatRoomScreen({super.key, required this.roomId, this.room});
+  const ChatRoomScreen({
+    super.key,
+    required this.roomId,
+    this.room,
+    this.attachListing = false,
+  });
 
   final String roomId;
   final ChatRoom? room;
+
+  /// Opening from a listing prepares its photo even in an existing thread.
+  final bool attachListing;
 
   @override
   ConsumerState<ChatRoomScreen> createState() => _ChatRoomScreenState();
@@ -33,10 +40,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   void initState() {
     super.initState();
     _room = widget.room;
-    _socket = ChatSocketService(
-      widget.roomId,
-      accessToken: () => ref.read(authSessionProvider).accessToken,
-    );
+    _socket = ref.read(chatSocketFactoryProvider)(widget.roomId);
     _init();
   }
 
@@ -92,7 +96,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         !_attachmentDismissed &&
             room != null &&
             room.item.images.isNotEmpty &&
-            _messages.isEmpty
+            (widget.attachListing || _messages.isEmpty)
         ? room.item.images.first
         : null;
     _socket.send(text, imageUrl: attachedImageUrl);
@@ -114,15 +118,14 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   Widget build(BuildContext context) {
     final currentUserId = ref.watch(myProfileProvider).valueOrNull?.id;
     final room = _room;
-    // Only offer to auto-attach the listing photo for a brand-new
-    // conversation (no messages yet) — not every time an existing chat is
-    // reopened.
+    // Listing navigation prepares a photo regardless of existing history.
+    // Chat-list navigation retains the new-conversation behavior.
     final showAttachment =
         !_loadingHistory &&
         !_attachmentDismissed &&
         room != null &&
         room.item.images.isNotEmpty &&
-        _messages.isEmpty;
+        (widget.attachListing || _messages.isEmpty);
 
     return Scaffold(
       appBar: AppBar(
@@ -316,10 +319,14 @@ class _ItemAttachmentPreview extends StatelessWidget {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                     const SizedBox(width: 3),
-                    Text(
-                      'Sent with your next message',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
+                    Flexible(
+                      child: Text(
+                        'Sent with your next message',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                     ),
                   ],
