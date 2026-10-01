@@ -1,8 +1,6 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/auth/auth_repository.dart';
 import '../features/auth/login_screen.dart';
 import '../features/chat/chat_room_screen.dart';
 import '../features/items/create_item_screen.dart';
@@ -11,17 +9,17 @@ import '../features/profile/profile_screen.dart';
 import '../features/profile/public_profile_screen.dart';
 import '../models/chat.dart';
 import '../models/item.dart';
-import 'go_router_refresh_stream.dart';
+import 'auth_session.dart';
 import 'home_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final authRepository = ref.watch(authRepositoryProvider);
+  final session = ref.read(authSessionProvider);
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: '/',
-    refreshListenable: GoRouterRefreshStream(authRepository.authStateChanges),
+    refreshListenable: session,
     redirect: (context, state) {
-      final signedIn = FirebaseAuth.instance.currentUser != null;
+      final signedIn = session.isSignedIn;
       final onLogin = state.matchedLocation == '/login';
       if (!signedIn) return onLogin ? null : '/login';
       if (signedIn && onLogin) return '/';
@@ -65,4 +63,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  ref.onDispose(router.dispose);
+  return router;
 });

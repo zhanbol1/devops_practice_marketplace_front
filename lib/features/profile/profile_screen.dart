@@ -321,8 +321,8 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
                       child: Transform(
                         alignment: Alignment.center,
                         transform: Matrix4.identity()
-                          ..translate(_offset.dx, _offset.dy)
-                          ..scale(_scale),
+                          ..translateByDouble(_offset.dx, _offset.dy, 0, 1)
+                          ..scaleByDouble(_scale, _scale, _scale, 1),
                         child: Image.file(
                           File(widget.imagePath),
                           fit: BoxFit.cover,

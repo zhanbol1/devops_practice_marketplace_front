@@ -17,9 +17,6 @@ class AppColors {
 
   // Accent (primary, terracotta) ramp.
   static const accent100 = Color(0xFFF7E9DF);
-  static const accent200 = Color(0xFFEFD3C0);
-  static const accent300 = Color(0xFFE2B294);
-  static const accent400 = Color(0xFFD3966F);
   static const accent500 = Color(0xFFC97B54);
   static const accent600 = Color(0xFFB2643F);
   static const accent700 = Color(0xFF8F4F32);

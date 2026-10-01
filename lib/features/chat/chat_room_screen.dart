@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/auth_session.dart';
 import '../../models/chat.dart';
 import '../profile/profile_repository.dart';
 import 'chat_repository.dart';
@@ -32,7 +33,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   void initState() {
     super.initState();
     _room = widget.room;
-    _socket = ChatSocketService(widget.roomId);
+    _socket = ChatSocketService(
+      widget.roomId,
+      accessToken: () => ref.read(authSessionProvider).accessToken,
+    );
     _init();
   }
 
@@ -43,6 +47,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         repo.listMessages(widget.roomId),
         _room != null ? Future.value(<ChatRoom>[]) : repo.listRooms(),
       ]);
+      if (!mounted) return;
       final history = results[0] as List<Message>;
       if (_room == null) {
         final rooms = results[1] as List<ChatRoom>;
@@ -53,11 +58,13 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         _loadingHistory = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _loadingHistory = false;
       });
     }
+    if (!mounted) return;
     await _socket.connect();
     _socket.messages.listen((message) {
       if (!mounted) return;

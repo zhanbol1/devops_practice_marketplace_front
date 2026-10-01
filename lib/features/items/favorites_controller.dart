@@ -10,7 +10,7 @@ class FavoritesController extends AsyncNotifier<Set<String>> {
   @override
   Future<Set<String>> build() async {
     final items = await ref
-        .read(itemsRepositoryProvider)
+        .watch(itemsRepositoryProvider)
         .listFavorites(limit: 100);
     return items.map((e) => e.id).toSet();
   }

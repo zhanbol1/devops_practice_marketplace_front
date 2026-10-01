@@ -23,20 +23,9 @@ class ProfileRepository {
     try {
       final response = await _dio.put(
         '/profiles/me',
-        data: {
-          if (fullName != null) 'full_name': fullName,
-          if (avatarUrl != null) 'avatar_url': avatarUrl,
-        },
+        data: {'full_name': ?fullName, 'avatar_url': ?avatarUrl},
       );
       return Profile.fromJson(response.data as Map<String, dynamic>);
-    } on DioException catch (e) {
-      throw ApiException.fromDioError(e);
-    }
-  }
-
-  Future<void> registerFcmToken(String fcmToken) async {
-    try {
-      await _dio.post('/profiles/me/fcm-token', data: {'fcm_token': fcmToken});
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
     }

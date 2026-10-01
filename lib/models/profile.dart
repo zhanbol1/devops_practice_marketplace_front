@@ -2,10 +2,9 @@ import 'item.dart';
 
 class Profile {
   final String id;
-  final String firebaseUid;
+  final String authId;
   final String email;
   final String? avatarUrl;
-  final String? fcmToken;
   final String fullName;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -13,10 +12,9 @@ class Profile {
 
   const Profile({
     required this.id,
-    required this.firebaseUid,
+    required this.authId,
     required this.email,
     this.avatarUrl,
-    this.fcmToken,
     required this.fullName,
     required this.createdAt,
     required this.updatedAt,
@@ -25,10 +23,9 @@ class Profile {
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
     id: json['id'] as String,
-    firebaseUid: json['firebase_uid'] as String,
+    authId: json['auth_id'] as String,
     email: json['email'] as String,
     avatarUrl: json['avatar_url'] as String?,
-    fcmToken: json['fcm_token'] as String?,
     fullName: json['full_name'] as String,
     createdAt: DateTime.parse(json['created_at'] as String),
     updatedAt: DateTime.parse(json['updated_at'] as String),

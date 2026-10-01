@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/api_exception.dart';
 import '../../core/theme.dart';
 import 'auth_repository.dart';
-import 'otp_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -16,11 +16,17 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _nameController = TextEditingController();
+  bool _registering = false;
+  bool _obscurePassword = true;
   bool _loading = false;
 
   @override
   void dispose() {
     _emailController.dispose();
+    _passwordController.dispose();
+    _nameController.dispose();
     super.dispose();
   }
 
@@ -29,21 +35,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _loading = true);
     final email = _emailController.text.trim();
     try {
-      await ref.read(authRepositoryProvider).sendEmailOtp(email);
-      if (!mounted) return;
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => OtpScreen(email: email)));
-    } on AuthException catch (e) {
+      final auth = ref.read(authRepositoryProvider);
+      if (_registering) {
+        await auth.register(
+          email,
+          _passwordController.text,
+          _nameController.text.trim(),
+        );
+      } else {
+        await auth.signIn(email, _passwordController.text);
+      }
+      // The router observes the session and opens the feed.
+    } on ApiException catch (e) {
       _showError(e.message);
     } catch (e) {
-      _showError('Failed to send code. Please try again.');
+      _showError('Unable to sign in. Please try again.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
   void _showError(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
@@ -92,7 +105,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Sign in with your university email',
+                    _registering
+                        ? 'Create your account'
+                        : 'Sign in to your account',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(
@@ -115,7 +130,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       }
                       return null;
                     },
-                    onFieldSubmitted: (_) => _submit(),
+                    enabled: !_loading,
+                  ),
+                  if (_registering) ...[
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _nameController,
+                      enabled: !_loading,
+                      autofillHints: const [AutofillHints.name],
+                      decoration: const InputDecoration(labelText: 'Full name'),
+                      validator: (value) {
+                        final length = value?.trim().length ?? 0;
+                        return length < 2 || length > 255
+                            ? 'Use 2–255 characters'
+                            : null;
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _passwordController,
+                    enabled: !_loading,
+                    obscureText: _obscurePassword,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    autofillHints: [
+                      _registering
+                          ? AutofillHints.newPassword
+                          : AutofillHints.password,
+                    ],
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      suffixIcon: IconButton(
+                        tooltip: _obscurePassword
+                            ? 'Show password'
+                            : 'Hide password',
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility
+                              : Icons.visibility_off,
+                        ),
+                      ),
+                    ),
+                    validator: (value) {
+                      final length = value?.length ?? 0;
+                      return length < 8 || length > 128
+                          ? 'Use 8–128 characters'
+                          : null;
+                    },
+                    onFieldSubmitted: (_) {
+                      if (!_loading) _submit();
+                    },
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
@@ -126,7 +194,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Send code'),
+                        : Text(_registering ? 'Create account' : 'Sign in'),
+                  ),
+                  TextButton(
+                    onPressed: _loading
+                        ? null
+                        : () {
+                            _formKey.currentState?.reset();
+                            setState(() => _registering = !_registering);
+                          },
+                    child: Text(
+                      _registering
+                          ? 'Already have an account? Sign in'
+                          : 'Create an account',
+                    ),
                   ),
                 ],
               ),

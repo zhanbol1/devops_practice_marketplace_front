@@ -1,49 +1,33 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/auth_session.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
-import 'features/notifications/push_service.dart';
-import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-  runApp(const ProviderScope(child: MarketplaceApp()));
+  final container = ProviderContainer();
+  await container.read(authSessionProvider).restore();
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const MarketplaceApp(),
+    ),
+  );
 }
 
-class MarketplaceApp extends ConsumerStatefulWidget {
+class MarketplaceApp extends ConsumerWidget {
   const MarketplaceApp({super.key});
 
   @override
-  ConsumerState<MarketplaceApp> createState() => _MarketplaceAppState();
-}
-
-class _MarketplaceAppState extends ConsumerState<MarketplaceApp> {
-  @override
-  void initState() {
-    super.initState();
-    FirebaseAuth.instance.authStateChanges().listen((user) {
-      if (user != null) {
-        ref.read(pushServiceProvider).initialize();
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final router = ref.watch(routerProvider);
-
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Marketplace',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(Brightness.light),
       darkTheme: buildAppTheme(Brightness.dark),
-      routerConfig: router,
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }

@@ -1,18 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../core/config.dart';
 import '../../models/chat.dart';
 
-/// Wraps the `/chats/{room_id}/ws` WebSocket: connects with a fresh ID
-/// token, decodes incoming JSON messages, and exposes a broadcast stream.
+/// Connects to `/chats/{room_id}/ws` with the backend JWT and exposes
+/// incoming messages as a broadcast stream.
 class ChatSocketService {
-  ChatSocketService(this.roomId);
+  ChatSocketService(this.roomId, {required this.accessToken});
 
   final String roomId;
+  final String? Function() accessToken;
   WebSocketChannel? _channel;
   StreamSubscription? _subscription;
   final _messageController = StreamController<Message>.broadcast();
@@ -20,7 +20,7 @@ class ChatSocketService {
   Stream<Message> get messages => _messageController.stream;
 
   Future<void> connect() async {
-    final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+    final token = accessToken();
     if (token == null) return;
 
     final httpBase = Uri.parse(AppConfig.apiV1BaseUrl);
