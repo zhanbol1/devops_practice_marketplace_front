@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens lifted from `design/Barakholka App.dc.html` — layout
-/// carries the original "pop-art flea market" bones (solid outlines, hard
-/// offset shadows on cards, pill-shaped buttons/inputs/chips, a two-font
+/// carries the original "pop-art flea market" bones (solid outlines,
+/// pill-shaped buttons/inputs/chips, a two-font
 /// system of Unbounded for display type and Work Sans for body text) but
 /// the palette itself has been swapped for a muted, organic terracotta +
 /// sage scheme over a warm cream base.
@@ -35,14 +35,6 @@ class AppColors {
   static const darkBg = Color(0xFF1E1A16);
   static const darkSurface = Color(0xFF2A241F);
   static const darkText = Color(0xFFF3EEE4);
-}
-
-/// Flat, no-blur "sticker" shadow used on cards/panels in the source design.
-List<BoxShadow> hardShadow(BuildContext context, {double size = 4}) {
-  final color = Theme.of(context).brightness == Brightness.dark
-      ? AppColors.darkText
-      : AppColors.divider;
-  return [BoxShadow(color: color, offset: Offset(size, size), blurRadius: 0)];
 }
 
 ThemeData buildAppTheme(Brightness brightness) {

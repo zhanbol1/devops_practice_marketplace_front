@@ -231,7 +231,6 @@ class _SearchField extends StatelessWidget {
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: colorScheme.outline),
-        boxShadow: hardShadow(context, size: 2),
       ),
       child: TextField(
         controller: controller,

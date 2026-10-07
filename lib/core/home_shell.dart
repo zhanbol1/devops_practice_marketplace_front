@@ -35,7 +35,6 @@ class _HomeShellState extends State<HomeShell> {
             color: colorScheme.surface,
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: colorScheme.outline),
-            boxShadow: hardShadow(context),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -43,6 +42,7 @@ class _HomeShellState extends State<HomeShell> {
               _NavItem(
                 icon: Icons.storefront_outlined,
                 selectedIcon: Icons.storefront,
+                iconAsset: 'assets/icons/shopping-cart.png',
                 label: 'Feed',
                 selected: _tabIndex == 0,
                 onTap: () => setState(() => _tabIndex = 0),
@@ -77,32 +77,11 @@ class _SellButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Transform.translate(
       offset: const Offset(0, -14),
-      child: Container(
+      child: SizedBox(
         width: 54,
         height: 54,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [
-            // Soft, blurred drop shadow for real depth (not the flat
-            // "sticker" shadow used elsewhere) plus a tight accent-tinted
-            // glow so the button pops off both light and dark backgrounds.
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.28),
-              blurRadius: 14,
-              spreadRadius: 0,
-              offset: const Offset(0, 6),
-            ),
-            BoxShadow(
-              color: AppColors.sage700.withValues(alpha: 0.35),
-              blurRadius: 4,
-              spreadRadius: 0,
-              offset: const Offset(0, 1),
-            ),
-          ],
-        ),
         child: Material(
           color: AppColors.sage700,
           shape: CircleBorder(side: BorderSide(color: AppColors.text)),
@@ -124,6 +103,7 @@ class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
     required this.selectedIcon,
+    this.iconAsset,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -131,6 +111,7 @@ class _NavItem extends StatelessWidget {
 
   final IconData icon;
   final IconData selectedIcon;
+  final String? iconAsset;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -149,7 +130,10 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(selected ? selectedIcon : icon, color: color, size: 24),
+            if (iconAsset case final asset?)
+              ImageIcon(AssetImage(asset), color: color, size: 24)
+            else
+              Icon(selected ? selectedIcon : icon, color: color, size: 24),
             const SizedBox(height: 2),
             Text(
               label,

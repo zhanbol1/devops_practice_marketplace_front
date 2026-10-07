@@ -67,7 +67,6 @@ class ItemCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(23),
-        boxShadow: hardShadow(context, size: 2),
       ),
       child: Material(
         color: Colors.transparent,

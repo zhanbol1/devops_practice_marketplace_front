@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/currency.dart';
-import '../../core/theme.dart';
 import '../../models/item.dart';
 import '../chat/chat_repository.dart';
 import '../profile/profile_repository.dart';
@@ -117,7 +116,7 @@ class ItemDetailScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
-              _ImageCarousel(images: item.images),
+              ItemImageCarousel(images: item.images),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
@@ -127,7 +126,6 @@ class ItemDetailScreen extends ConsumerWidget {
                   border: Border.all(
                     color: Theme.of(context).colorScheme.outline,
                   ),
-                  boxShadow: hardShadow(context),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,18 +285,28 @@ class _CategoryLabel extends StatelessWidget {
   }
 }
 
-class _ImageCarousel extends StatefulWidget {
-  const _ImageCarousel({required this.images});
+class ItemImageCarousel extends StatefulWidget {
+  const ItemImageCarousel({super.key, required this.images});
 
   final List<String> images;
 
   @override
-  State<_ImageCarousel> createState() => _ImageCarouselState();
+  State<ItemImageCarousel> createState() => _ItemImageCarouselState();
 }
 
-class _ImageCarouselState extends State<_ImageCarousel> {
+class _ItemImageCarouselState extends State<ItemImageCarousel> {
   final _controller = PageController();
   int _page = 0;
+
+  void _goToPage(int page) {
+    if (page < 0 || page >= widget.images.length || page == _page) return;
+    setState(() => _page = page);
+    _controller.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  }
 
   @override
   void dispose() {
@@ -401,17 +409,37 @@ class _ImageCarouselState extends State<_ImageCarousel> {
                       top: 0,
                       bottom: 0,
                       child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.35),
-                            shape: BoxShape.circle,
+                        child: IconButton(
+                          key: const Key('carousel-next'),
+                          tooltip: 'Next photo',
+                          onPressed: () => _goToPage(_page + 1),
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.black.withValues(
+                              alpha: 0.35,
+                            ),
+                            foregroundColor: Colors.white,
                           ),
-                          child: const Icon(
-                            Icons.chevron_right,
-                            color: Colors.white,
-                            size: 20,
+                          icon: const Icon(Icons.chevron_right, size: 20),
+                        ),
+                      ),
+                    ),
+                  if (images.length > 1 && _page > 0)
+                    Positioned(
+                      left: 10,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: IconButton(
+                          key: const Key('carousel-previous'),
+                          tooltip: 'Previous photo',
+                          onPressed: () => _goToPage(_page - 1),
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.black.withValues(
+                              alpha: 0.35,
+                            ),
+                            foregroundColor: Colors.white,
                           ),
+                          icon: const Icon(Icons.chevron_left, size: 20),
                         ),
                       ),
                     ),
@@ -453,7 +481,6 @@ class _SellerInfoCard extends ConsumerWidget {
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Theme.of(context).colorScheme.outline),
-          boxShadow: hardShadow(context, size: 2),
         ),
         child: Material(
           color: Colors.transparent,
