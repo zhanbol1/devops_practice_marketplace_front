@@ -147,20 +147,23 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        if (last != null)
-                          Text(
-                            formatChatTimestamp(last.createdAt),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        if (room.unreadCount > 0) ...[
-                          const SizedBox(height: 4),
-                          _UnreadBadge(count: room.unreadCount),
+                    trailing: SizedBox(
+                      width: 52,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          if (last != null)
+                            Text(
+                              formatChatTimestamp(last.createdAt),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          if (room.unreadCount > 0) ...[
+                            const SizedBox(height: 4),
+                            _UnreadBadge(count: room.unreadCount),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                     onTap: () async {
                       await context.push('/chats/${room.id}', extra: room);
@@ -231,8 +234,8 @@ class _UnreadBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      width: count > 99 ? 30 : 20,
+      height: 20,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.primary,
