@@ -115,6 +115,15 @@ jobs:
             printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USERNAME" --password-stdin
             docker compose config --quiet
             docker compose pull frontend
-            docker compose up -d --no-build --remove-orphans --wait --wait-timeout 120
-            docker compose ps
-            docker compose exec -T frontend wget -qO- http://127.0.0.1/healthz
+            docker compose up -d --no-deps --no-build frontend
+            for attempt in $(seq 1 24); do
+              if docker compose exec -T frontend wget -qO- http://127.0.0.1/healthz; then
+                break
+              fi
+              if [ "$attempt" -eq 24 ]; then
+                docker compose logs --tail=100 frontend
+                exit 1
+              fi
+              sleep 5
+            done
+            docker compose ps frontend
