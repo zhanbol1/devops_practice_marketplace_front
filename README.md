@@ -1,5 +1,7 @@
 # Marketplace (mobile)
 
+[![Frontend CI/CD](https://github.com/zhanbol1/devops_practice_marketplace_front/actions/workflows/ci-cd.yml/badge.svg?branch=test)](https://github.com/zhanbol1/devops_practice_marketplace_front/actions/workflows/ci-cd.yml)
+
 Flutter-приложение маркетплейса для Android и iOS. Работает с
 [собственным FastAPI-бэкендом](../devops_practice_marketplace_back/README.md):
 вход по e-mail и паролю, JWT-аутентификация, REST API и WebSocket-чаты.
