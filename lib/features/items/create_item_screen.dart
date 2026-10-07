@@ -26,6 +26,7 @@ class CreateItemScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
+  static const _maxImages = 10;
   final _formKey = GlobalKey<FormState>();
   late final _titleController = TextEditingController(text: widget.item?.title);
   late final _descriptionController = TextEditingController(
@@ -36,7 +37,13 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
   );
   late String? _selectedCategory = widget.item?.category ?? itemCategories.last;
   late final List<String> _imageUrls = List.of(widget.item?.images ?? []);
-  final List<({Uint8List bytes, String name})> _pendingImages = [];
+  late final List<ImagePosition> _imagePositions = List.generate(
+    _imageUrls.length,
+    (index) => index < (widget.item?.imagePositions.length ?? 0)
+        ? widget.item!.imagePositions[index]
+        : const ImagePosition(),
+  );
+  final List<_PendingImage> _pendingImages = [];
   bool _saving = false;
 
   bool get _isEditing => widget.item != null;
@@ -50,55 +57,122 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
   }
 
   Future<void> _pickImages() async {
+    final remaining = _maxImages - _imageUrls.length - _pendingImages.length;
+    if (remaining <= 0) {
+      _showError('You can add up to $_maxImages photos.');
+      return;
+    }
     final picker = ImagePicker();
     final picked = await picker.pickMultiImage(imageQuality: 85);
     if (picked.isEmpty || !mounted) return;
 
+    final accepted = picked.take(remaining).toList();
     final images = await Future.wait(
-      picked.map(
-        (file) async => (bytes: await file.readAsBytes(), name: file.name),
+      accepted.map(
+        (file) async =>
+            _PendingImage(bytes: await file.readAsBytes(), name: file.name),
       ),
     );
     if (!mounted) return;
+    if (picked.length > remaining) {
+      _showError(
+        'Only $remaining more photo${remaining == 1 ? '' : 's'} can be added.',
+      );
+    }
 
+    final scrollController = ScrollController();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          picked.length == 1 ? 'Add this photo?' : 'Add these photos?',
-        ),
-        content: SizedBox(
-          height: 96,
-          width: double.maxFinite,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: picked.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) => ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.memory(
-                images[index].bytes,
-                width: 80,
-                height: 96,
-                fit: BoxFit.cover,
-              ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(
+            images.length == 1 ? 'Add this photo?' : 'Add these photos?',
+          ),
+          content: SizedBox(
+            height: 132,
+            width: double.maxFinite,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Scrollbar(
+                    controller: scrollController,
+                    thumbVisibility: images.length > 3,
+                    scrollbarOrientation: ScrollbarOrientation.bottom,
+                    child: ListView.separated(
+                      controller: scrollController,
+                      scrollDirection: Axis.horizontal,
+                      itemCount: images.length,
+                      padding: const EdgeInsets.only(bottom: 10),
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) => GestureDetector(
+                        onTap: () async {
+                          final position = await _openPositionEditor(
+                            imageBytes: images[index].bytes,
+                            initial: images[index].position,
+                          );
+                          if (position != null) {
+                            setDialogState(
+                              () => images[index].position = position,
+                            );
+                          }
+                        },
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(
+                            images[index].bytes,
+                            width: 80,
+                            height: 96,
+                            fit: BoxFit.cover,
+                            alignment: Alignment(
+                              images[index].position.x,
+                              images[index].position.y,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Click a photo to edit it',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Add'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Add'),
-          ),
-        ],
       ),
     );
+    scrollController.dispose();
     if (confirmed != true || !mounted) return;
     setState(() => _pendingImages.addAll(images));
+  }
+
+  Future<ImagePosition?> _openPositionEditor({
+    Uint8List? imageBytes,
+    String? imageUrl,
+    required ImagePosition initial,
+  }) {
+    return showDialog<ImagePosition>(
+      context: context,
+      builder: (context) => _ImagePositionEditor(
+        imageBytes: imageBytes,
+        imageUrl: imageUrl,
+        initial: initial,
+      ),
+    );
   }
 
   Future<List<String>> _uploadPendingImages() async {
@@ -116,6 +190,10 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
     try {
       final uploadedUrls = await _uploadPendingImages();
       final allImages = [..._imageUrls, ...uploadedUrls];
+      final allPositions = [
+        ..._imagePositions,
+        ..._pendingImages.map((image) => image.position),
+      ];
       final title = _titleController.text.trim();
       final description = _descriptionController.text.trim();
       // Backend rejects more than 2 decimal places, so round before sending.
@@ -133,6 +211,7 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
             description: description.isEmpty ? null : description,
             price: price,
             images: allImages,
+            imagePositions: allPositions,
             category: category,
           ),
         );
@@ -143,6 +222,7 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
             description: description.isEmpty ? null : description,
             price: price,
             images: allImages,
+            imagePositions: allPositions,
             category: category,
           ),
         );
@@ -301,54 +381,94 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          ..._imageUrls.map(
-            (url) => _ImageThumb(
-              imageUrl: url,
-              onRemove: () => setState(() => _imageUrls.remove(url)),
+          ..._imageUrls.asMap().entries.map(
+            (entry) => _ImageThumb(
+              imageUrl: entry.value,
+              position: _imagePositions[entry.key],
+              onEdit: () async {
+                final position = await _openPositionEditor(
+                  imageUrl: entry.value,
+                  initial: _imagePositions[entry.key],
+                );
+                if (position != null && mounted) {
+                  setState(() => _imagePositions[entry.key] = position);
+                }
+              },
+              onRemove: () => setState(() {
+                _imageUrls.removeAt(entry.key);
+                _imagePositions.removeAt(entry.key);
+              }),
             ),
           ),
           ..._pendingImages.map(
             (file) => _ImageThumb(
               imageBytes: file.bytes,
+              position: file.position,
+              onEdit: () async {
+                final position = await _openPositionEditor(
+                  imageBytes: file.bytes,
+                  initial: file.position,
+                );
+                if (position != null && mounted) {
+                  setState(() => file.position = position);
+                }
+              },
               onRemove: () => setState(() => _pendingImages.remove(file)),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                width: 80,
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: _pickImages,
+          if (_imageUrls.length + _pendingImages.length < _maxImages)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  width: 80,
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
                     borderRadius: BorderRadius.circular(8),
-                    child: const Center(
-                      child: Icon(Icons.add_a_photo_outlined),
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      onTap: _pickImages,
+                      borderRadius: BorderRadius.circular(8),
+                      child: const Center(
+                        child: Icon(Icons.add_a_photo_outlined),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
+class _PendingImage {
+  _PendingImage({required this.bytes, required this.name});
+
+  final Uint8List bytes;
+  final String name;
+  ImagePosition position = const ImagePosition();
+}
+
 class _ImageThumb extends StatelessWidget {
-  const _ImageThumb({this.imageUrl, this.imageBytes, required this.onRemove});
+  const _ImageThumb({
+    this.imageUrl,
+    this.imageBytes,
+    required this.position,
+    required this.onEdit,
+    required this.onRemove,
+  });
 
   final String? imageUrl;
   final Uint8List? imageBytes;
+  final ImagePosition position;
+  final VoidCallback onEdit;
   final VoidCallback onRemove;
 
   @override
@@ -364,10 +484,18 @@ class _ImageThumb extends StatelessWidget {
               width: 80,
               height: 96,
               child: GestureDetector(
-                onTap: () => _openPreview(context),
+                onTap: onEdit,
                 child: imageUrl != null
-                    ? Image.network(imageUrl!, fit: BoxFit.cover)
-                    : Image.memory(imageBytes!, fit: BoxFit.cover),
+                    ? Image.network(
+                        imageUrl!,
+                        fit: BoxFit.cover,
+                        alignment: Alignment(position.x, position.y),
+                      )
+                    : Image.memory(
+                        imageBytes!,
+                        fit: BoxFit.cover,
+                        alignment: Alignment(position.x, position.y),
+                      ),
               ),
             ),
           ),
@@ -387,29 +515,92 @@ class _ImageThumb extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _openPreview(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierColor: Colors.black87,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(16),
-        child: Stack(
-          alignment: Alignment.topRight,
-          children: [
-            InteractiveViewer(
-              child: imageUrl != null
-                  ? Image.network(imageUrl!)
-                  : Image.memory(imageBytes!),
-            ),
-            IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close, color: Colors.white),
-            ),
-          ],
+class _ImagePositionEditor extends StatefulWidget {
+  const _ImagePositionEditor({
+    this.imageUrl,
+    this.imageBytes,
+    required this.initial,
+  });
+
+  final String? imageUrl;
+  final Uint8List? imageBytes;
+  final ImagePosition initial;
+
+  @override
+  State<_ImagePositionEditor> createState() => _ImagePositionEditorState();
+}
+
+class _ImagePositionEditorState extends State<_ImagePositionEditor> {
+  late double _x = widget.initial.x;
+  late double _y = widget.initial.y;
+
+  void _move(DragUpdateDetails details) {
+    setState(() {
+      _x = (_x - details.delta.dx / 120).clamp(-1.0, 1.0);
+      _y = (_y - details.delta.dy / 120).clamp(-1.0, 1.0);
+    });
+  }
+
+  Widget _image() => widget.imageUrl != null
+      ? Image.network(
+          widget.imageUrl!,
+          fit: BoxFit.cover,
+          alignment: Alignment(_x, _y),
+        )
+      : Image.memory(
+          widget.imageBytes!,
+          fit: BoxFit.cover,
+          alignment: Alignment(_x, _y),
+        );
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Position photo'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: GestureDetector(
+          onPanUpdate: _move,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Drag once to position both previews',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 10),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Item page'),
+              ),
+              const SizedBox(height: 4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(width: 420, height: 210, child: _image()),
+              ),
+              const SizedBox(height: 12),
+              const Align(alignment: Alignment.centerLeft, child: Text('Feed')),
+              const SizedBox(height: 4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox.square(dimension: 170, child: _image()),
+              ),
+            ],
+          ),
         ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, ImagePosition(x: _x, y: _y)),
+          child: const Text('Done'),
+        ),
+      ],
     );
   }
 }

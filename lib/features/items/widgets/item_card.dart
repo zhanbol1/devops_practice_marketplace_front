@@ -63,6 +63,9 @@ class ItemCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
+    final imageAlignment = item.imagePositions.isNotEmpty
+        ? Alignment(item.imagePositions.first.x, item.imagePositions.first.y)
+        : Alignment.center;
     return Container(
       decoration: BoxDecoration(
         color: colorScheme.surface,
@@ -88,6 +91,7 @@ class ItemCard extends ConsumerWidget {
                                   item.images.first,
                                   key: ValueKey(item.images.first),
                                   fit: BoxFit.cover,
+                                  alignment: imageAlignment,
                                   errorBuilder: (context, error, stackTrace) =>
                                       Container(
                                         color: colorScheme.surfaceContainerHigh,
@@ -99,6 +103,7 @@ class ItemCard extends ConsumerWidget {
                               : CachedNetworkImage(
                                   imageUrl: item.images.first,
                                   fit: BoxFit.cover,
+                                  alignment: imageAlignment,
                                   placeholder: (context, url) => Container(
                                     color: colorScheme.surfaceContainerHigh,
                                   ),
@@ -167,15 +172,6 @@ class ItemCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12.5),
                     ),
-                    if (item.description?.trim().isNotEmpty ?? false) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        item.description!.trim(),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, height: 1.25),
-                      ),
-                    ],
                     const SizedBox(height: 4),
                     Text(
                       _relativeTime(item.createdAt),
@@ -261,7 +257,7 @@ String _relativeTime(DateTime dateTime) {
   return '${(diff.inDays / 7).floor()}w ago';
 }
 
-/// A square photo plus a fixed text area, even on wide browser windows.
+/// A square photo plus a compact price/title/time area.
 class ItemCardGridDelegate extends SliverGridDelegateWithFixedCrossAxisCount {
   const ItemCardGridDelegate()
     : super(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8);
@@ -273,7 +269,7 @@ class ItemCardGridDelegate extends SliverGridDelegateWithFixedCrossAxisCount {
       crossAxisCount: crossAxisCount,
       mainAxisSpacing: mainAxisSpacing,
       crossAxisSpacing: crossAxisSpacing,
-      mainAxisExtent: cardWidth + 140,
+      mainAxisExtent: cardWidth + 88,
     ).getLayout(constraints);
   }
 }

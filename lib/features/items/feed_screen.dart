@@ -58,12 +58,17 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 child: Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: _SearchField(
-                        controller: _searchController,
-                        onSubmitted: (value) => ref
-                            .read(feedControllerProvider.notifier)
-                            .search(value),
+                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: _SearchField(
+                            controller: _searchController,
+                            onSubmitted: (value) => ref
+                                .read(feedControllerProvider.notifier)
+                                .search(value),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -147,27 +152,38 @@ class _CategoryFilterRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 36,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        children: [
-          _FilterChip(
-            label: 'All',
-            selected: selected == null,
-            onTap: () => onSelected(null),
-          ),
-          const SizedBox(width: 8),
-          ...itemCategories.map(
-            (category) => Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: _FilterChip(
-                label: category,
-                selected: selected == category,
-                onTap: () => onSelected(category),
-              ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: (constraints.maxWidth - 32).clamp(0, double.infinity),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _FilterChip(
+                  label: 'All',
+                  selected: selected == null,
+                  onTap: () => onSelected(null),
+                ),
+                const SizedBox(width: 8),
+                ...itemCategories.map(
+                  (category) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _FilterChip(
+                      label: category,
+                      selected: selected == category,
+                      onTap: () => onSelected(category),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

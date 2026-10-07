@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:marketplace/features/items/create_item_screen.dart';
+import 'package:marketplace/core/currency.dart';
 import 'package:marketplace/features/items/feed_controller.dart';
 import 'package:marketplace/features/items/items_repository.dart';
 import 'package:marketplace/features/items/widgets/item_card.dart';
@@ -37,7 +38,7 @@ class FakeItemsRepository extends ItemsRepository {
 }
 
 void main() {
-  testWidgets('three-line descriptions fit cards on phone and desktop widths', (
+  testWidgets('feed cards omit descriptions and fit compactly at all widths', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -65,9 +66,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      final description = tester.widget<Text>(find.text(item.description!));
-      expect(description.maxLines, 3);
-      expect(description.overflow, TextOverflow.ellipsis);
+      expect(find.text(item.description!), findsNothing);
+      expect(find.text(item.title), findsOneWidget);
+      expect(find.byType(SomPrice), findsOneWidget);
     }
   });
 

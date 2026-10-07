@@ -27,42 +27,50 @@ class _HomeShellState extends State<HomeShell> {
       extendBody: true,
       body: IndexedStack(index: _tabIndex, children: _screens),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: Container(
-          height: 68,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: colorScheme.outline),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _NavItem(
-                icon: Icons.storefront_outlined,
-                selectedIcon: Icons.storefront,
-                iconAsset: 'assets/icons/shopping-cart.png',
-                label: 'Feed',
-                selected: _tabIndex == 0,
-                onTap: () => setState(() => _tabIndex = 0),
+        minimum: const EdgeInsets.fromLTRB(28, 0, 28, 10),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 390),
+            child: Container(
+              height: 58,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: colorScheme.outline),
               ),
-              _NavItem(
-                icon: Icons.chat_bubble_outline,
-                selectedIcon: Icons.chat_bubble,
-                label: 'Chats',
-                selected: _tabIndex == 1,
-                onTap: () => setState(() => _tabIndex = 1),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _NavItem(
+                    icon: Icons.storefront_outlined,
+                    selectedIcon: Icons.storefront,
+                    iconAsset: 'assets/icons/shopping-cart.png',
+                    label: 'Feed',
+                    selected: _tabIndex == 0,
+                    onTap: () => setState(() => _tabIndex = 0),
+                  ),
+                  _NavItem(
+                    icon: Icons.chat_bubble_outline,
+                    selectedIcon: Icons.chat_bubble,
+                    iconAsset: 'assets/icons/paper-plane.png',
+                    label: 'Chats',
+                    selected: _tabIndex == 1,
+                    onTap: () => setState(() => _tabIndex = 1),
+                  ),
+                  _SellButton(onTap: () => context.push('/items/new')),
+                  _NavItem(
+                    icon: Icons.person_outline,
+                    selectedIcon: Icons.person,
+                    label: 'Profile',
+                    selected: _tabIndex == 2,
+                    onTap: () => setState(() => _tabIndex = 2),
+                  ),
+                ],
               ),
-              _SellButton(onTap: () => context.push('/items/new')),
-              _NavItem(
-                icon: Icons.person_outline,
-                selectedIcon: Icons.person,
-                label: 'Profile',
-                selected: _tabIndex == 2,
-                onTap: () => setState(() => _tabIndex = 2),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -78,10 +86,10 @@ class _SellButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Transform.translate(
-      offset: const Offset(0, -14),
+      offset: const Offset(0, -10),
       child: SizedBox(
-        width: 54,
-        height: 54,
+        width: 48,
+        height: 48,
         child: Material(
           color: AppColors.sage700,
           shape: CircleBorder(side: BorderSide(color: AppColors.text)),
@@ -90,7 +98,7 @@ class _SellButton extends StatelessWidget {
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: const Center(
-              child: Icon(Icons.add, color: Colors.white, size: 28),
+              child: Icon(Icons.add, color: Colors.white, size: 25),
             ),
           ),
         ),
@@ -126,19 +134,19 @@ class _NavItem extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (iconAsset case final asset?)
-              ImageIcon(AssetImage(asset), color: color, size: 24)
+              ImageIcon(AssetImage(asset), color: color, size: 21)
             else
-              Icon(selected ? selectedIcon : icon, color: color, size: 24),
-            const SizedBox(height: 2),
+              Icon(selected ? selectedIcon : icon, color: color, size: 21),
+            const SizedBox(height: 1),
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),

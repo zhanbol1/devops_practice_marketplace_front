@@ -11,6 +11,20 @@ enum ItemStatus {
   String toJson() => name;
 }
 
+class ImagePosition {
+  final double x;
+  final double y;
+
+  const ImagePosition({this.x = 0, this.y = 0});
+
+  factory ImagePosition.fromJson(Map<String, dynamic> json) => ImagePosition(
+    x: (json['x'] as num? ?? 0).toDouble().clamp(-1, 1),
+    y: (json['y'] as num? ?? 0).toDouble().clamp(-1, 1),
+  );
+
+  Map<String, double> toJson() => {'x': x, 'y': y};
+}
+
 class Item {
   final String id;
   final String sellerId;
@@ -18,6 +32,7 @@ class Item {
   final String? description;
   final double price;
   final List<String> images;
+  final List<ImagePosition> imagePositions;
   final String? category;
   final ItemStatus status;
   final DateTime createdAt;
@@ -30,6 +45,7 @@ class Item {
     this.description,
     required this.price,
     required this.images,
+    this.imagePositions = const [],
     this.category,
     required this.status,
     required this.createdAt,
@@ -45,6 +61,9 @@ class Item {
     images: (json['images'] as List<dynamic>? ?? const [])
         .map((e) => e as String)
         .toList(),
+    imagePositions: (json['image_positions'] as List<dynamic>? ?? const [])
+        .map((e) => ImagePosition.fromJson(e as Map<String, dynamic>))
+        .toList(),
     category: json['category'] as String?,
     status: ItemStatus.fromJson(json['status'] as String),
     createdAt: DateTime.parse(json['created_at'] as String),
@@ -58,6 +77,7 @@ class ItemCreate {
   final String? description;
   final double price;
   final List<String> images;
+  final List<ImagePosition> imagePositions;
   final String? category;
 
   const ItemCreate({
@@ -65,6 +85,7 @@ class ItemCreate {
     this.description,
     required this.price,
     this.images = const [],
+    this.imagePositions = const [],
     this.category,
   });
 
@@ -73,6 +94,9 @@ class ItemCreate {
     if (description != null) 'description': description,
     'price': price,
     'images': images,
+    'image_positions': imagePositions
+        .map((position) => position.toJson())
+        .toList(),
     if (category != null) 'category': category,
   };
 }
@@ -83,6 +107,7 @@ class ItemUpdate {
   final String? description;
   final double? price;
   final List<String>? images;
+  final List<ImagePosition>? imagePositions;
   final String? category;
   final ItemStatus? status;
 
@@ -91,6 +116,7 @@ class ItemUpdate {
     this.description,
     this.price,
     this.images,
+    this.imagePositions,
     this.category,
     this.status,
   });
@@ -100,6 +126,10 @@ class ItemUpdate {
     if (description != null) 'description': description,
     if (price != null) 'price': price,
     if (images != null) 'images': images,
+    if (imagePositions != null)
+      'image_positions': imagePositions!
+          .map((position) => position.toJson())
+          .toList(),
     if (category != null) 'category': category,
     if (status != null) 'status': status!.toJson(),
   };

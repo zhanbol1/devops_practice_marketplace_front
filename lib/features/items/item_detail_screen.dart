@@ -116,7 +116,20 @@ class ItemDetailScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
-              ItemImageCarousel(images: item.images),
+              Stack(
+                children: [
+                  ItemImageCarousel(
+                    images: item.images,
+                    imagePositions: item.imagePositions,
+                  ),
+                  if (item.category != null)
+                    Positioned(
+                      right: 10,
+                      bottom: 10,
+                      child: _CategoryLabel(category: item.category!),
+                    ),
+                ],
+              ),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
@@ -136,28 +149,13 @@ class ItemDetailScreen extends ConsumerWidget {
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.payments_rounded,
-                          size: 20,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        SomPrice(
-                          item.price,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                      ],
+                    SomPrice(
+                      item.price,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    if (item.category != null) ...[
-                      const SizedBox(height: 10),
-                      _CategoryLabel(category: item.category!),
-                    ],
                     if (item.description != null &&
                         item.description!.isNotEmpty) ...[
                       const SizedBox(height: 16),
@@ -166,22 +164,6 @@ class ItemDetailScreen extends ConsumerWidget {
                         color: Theme.of(context).colorScheme.outlineVariant,
                       ),
                       const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.notes_rounded,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Description',
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
                       Text(
                         item.description!,
                         style: Theme.of(
@@ -244,22 +226,17 @@ class _CategoryLabel extends StatelessWidget {
 
   final String category;
 
-  IconData get _icon {
-    switch (category) {
-      case 'Food':
-        return Icons.restaurant_rounded;
-      case 'Drinks':
-        return Icons.local_cafe_rounded;
-      default:
-        return Icons.inventory_2_rounded;
-    }
-  }
+  String get _iconAsset => switch (category) {
+    'Food' => 'assets/icons/food.png',
+    'Drinks' => 'assets/icons/drinks.png',
+    _ => 'assets/icons/other.png',
+  };
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: Alignment.centerRight,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
@@ -269,7 +246,11 @@ class _CategoryLabel extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(_icon, size: 15, color: colorScheme.onSecondaryContainer),
+            ImageIcon(
+              AssetImage(_iconAsset),
+              size: 15,
+              color: colorScheme.onSecondaryContainer,
+            ),
             const SizedBox(width: 5),
             Text(
               category,
@@ -286,9 +267,14 @@ class _CategoryLabel extends StatelessWidget {
 }
 
 class ItemImageCarousel extends StatefulWidget {
-  const ItemImageCarousel({super.key, required this.images});
+  const ItemImageCarousel({
+    super.key,
+    required this.images,
+    this.imagePositions = const [],
+  });
 
   final List<String> images;
+  final List<ImagePosition> imagePositions;
 
   @override
   State<ItemImageCarousel> createState() => _ItemImageCarouselState();
@@ -329,57 +315,59 @@ class _ItemImageCarouselState extends State<ItemImageCarousel> {
                   PageView(
                     controller: _controller,
                     onPageChanged: (index) => setState(() => _page = index),
-                    children: images
-                        .map(
-                          (url) => kIsWeb
-                              ? Image.network(
-                                  url,
-                                  key: ValueKey(url),
-                                  fit: BoxFit.cover,
-                                  gaplessPlayback: false,
-                                  loadingBuilder: (context, child, progress) {
-                                    if (progress == null) return child;
-                                    return Container(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.surfaceContainerHigh,
-                                      child: const Center(
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      Container(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.surfaceContainerHigh,
-                                        child: const Icon(
-                                          Icons.broken_image_outlined,
-                                        ),
-                                      ),
-                                )
-                              : CachedNetworkImage(
-                                  imageUrl: url,
-                                  fit: BoxFit.cover,
-                                  placeholder: (context, url) => Container(
+                    children: images.asMap().entries.map((entry) {
+                      final url = entry.value;
+                      final position = entry.key < widget.imagePositions.length
+                          ? widget.imagePositions[entry.key]
+                          : const ImagePosition();
+                      final alignment = Alignment(position.x, position.y);
+                      return kIsWeb
+                          ? Image.network(
+                              url,
+                              key: ValueKey(url),
+                              fit: BoxFit.cover,
+                              alignment: alignment,
+                              gaplessPlayback: false,
+                              loadingBuilder: (context, child, progress) {
+                                if (progress == null) return child;
+                                return Container(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainerHigh,
+                                  child: const Center(
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                );
+                              },
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Container(
                                     color: Theme.of(
                                       context,
                                     ).colorScheme.surfaceContainerHigh,
+                                    child: const Icon(
+                                      Icons.broken_image_outlined,
+                                    ),
                                   ),
-                                  errorWidget: (context, url, error) =>
-                                      Container(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.surfaceContainerHigh,
-                                        child: const Icon(
-                                          Icons.broken_image_outlined,
-                                        ),
-                                      ),
-                                ),
-                        )
-                        .toList(),
+                            )
+                          : CachedNetworkImage(
+                              imageUrl: url,
+                              fit: BoxFit.cover,
+                              alignment: alignment,
+                              placeholder: (context, url) => Container(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.surfaceContainerHigh,
+                              ),
+                              errorWidget: (context, url, error) => Container(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.surfaceContainerHigh,
+                                child: const Icon(Icons.broken_image_outlined),
+                              ),
+                            );
+                    }).toList(),
                   ),
                   if (images.length > 1)
                     Positioned(
