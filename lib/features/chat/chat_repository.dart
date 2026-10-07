@@ -44,6 +44,14 @@ class ChatRepository {
     }
   }
 
+  Future<void> markRoomRead(String roomId) async {
+    try {
+      await _dio.post('/chats/$roomId/read');
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
   Future<List<Message>> listMessages(
     String roomId, {
     int limit = 50,

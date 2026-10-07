@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/chat/chat_list_screen.dart';
@@ -8,21 +11,42 @@ import 'theme.dart';
 
 /// Bottom-nav shell hosting the top-level tabs plus a raised "sell" action
 /// in the middle, matching the pop-art nav bar in design/Barakholka App.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   int _tabIndex = 0;
+  Timer? _chatRefreshTimer;
 
   static const _screens = [FeedScreen(), ChatListScreen(), ProfileScreen()];
 
   @override
+  void initState() {
+    super.initState();
+    _chatRefreshTimer = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => ref.invalidate(chatRoomsProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _chatRefreshTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final unreadChats = ref
+        .watch(chatRoomsProvider)
+        .valueOrNull
+        ?.where((room) => room.unreadCount > 0)
+        .length;
     return Scaffold(
       extendBody: true,
       body: IndexedStack(index: _tabIndex, children: _screens),
@@ -57,8 +81,12 @@ class _HomeShellState extends State<HomeShell> {
                     selectedIcon: Icons.chat_bubble,
                     iconAsset: 'assets/icons/paper-plane.png',
                     label: 'Chats',
+                    badgeCount: unreadChats,
                     selected: _tabIndex == 1,
-                    onTap: () => setState(() => _tabIndex = 1),
+                    onTap: () {
+                      ref.invalidate(chatRoomsProvider);
+                      setState(() => _tabIndex = 1);
+                    },
                   ),
                   _SellButton(onTap: () => context.push('/items/new')),
                   _NavItem(
@@ -112,6 +140,7 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.selectedIcon,
     this.iconAsset,
+    this.badgeCount,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -120,6 +149,7 @@ class _NavItem extends StatelessWidget {
   final IconData icon;
   final IconData selectedIcon;
   final String? iconAsset;
+  final int? badgeCount;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -138,10 +168,40 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (iconAsset case final asset?)
-              ImageIcon(AssetImage(asset), color: color, size: 21)
-            else
-              Icon(selected ? selectedIcon : icon, color: color, size: 21),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (iconAsset case final asset?)
+                  ImageIcon(AssetImage(asset), color: color, size: 21)
+                else
+                  Icon(selected ? selectedIcon : icon, color: color, size: 21),
+                if ((badgeCount ?? 0) > 0)
+                  Positioned(
+                    right: -10,
+                    top: -8,
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 17,
+                        minHeight: 17,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.error,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        badgeCount! > 99 ? '99+' : '$badgeCount',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onError,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             const SizedBox(height: 1),
             Text(
               label,

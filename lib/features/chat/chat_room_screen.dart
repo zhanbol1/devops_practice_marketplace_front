@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../models/chat.dart';
 import '../profile/profile_repository.dart';
 import 'chat_repository.dart';
+import 'chat_list_screen.dart';
 import 'chat_socket_service.dart';
 
 class ChatRoomScreen extends ConsumerStatefulWidget {
@@ -26,7 +29,8 @@ class ChatRoomScreen extends ConsumerStatefulWidget {
   ConsumerState<ChatRoomScreen> createState() => _ChatRoomScreenState();
 }
 
-class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
+class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen>
+    with WidgetsBindingObserver {
   final _messages = <Message>[];
   final _textController = TextEditingController();
   final _scrollController = ScrollController();
@@ -39,6 +43,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _room = widget.room;
     _socket = ref.read(chatSocketFactoryProvider)(widget.roomId);
     _init();
@@ -61,6 +66,8 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         _messages.addAll(history);
         _loadingHistory = false;
       });
+      _scrollToBottom();
+      ref.invalidate(chatRoomsProvider);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -74,6 +81,13 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       if (!mounted) return;
       setState(() => _messages.add(message));
       _scrollToBottom();
+      unawaited(
+        ref
+            .read(chatRepositoryProvider)
+            .markRoomRead(widget.roomId)
+            .catchError((_) {}),
+      );
+      ref.invalidate(chatRoomsProvider);
     });
   }
 
@@ -86,6 +100,11 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         curve: Curves.easeOut,
       );
     });
+  }
+
+  @override
+  void didChangeMetrics() {
+    _scrollToBottom();
   }
 
   void _send() {
@@ -108,6 +127,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _socket.dispose();
     _textController.dispose();
     _scrollController.dispose();
@@ -128,6 +148,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         (widget.attachListing || _messages.isEmpty);
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         titleSpacing: 0,
         title: room == null
@@ -246,6 +267,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                             isDense: true,
                           ),
                           onSubmitted: (_) => _send(),
+                          onTap: _scrollToBottom,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -349,68 +371,45 @@ class _ItemAttachmentPreview extends StatelessWidget {
 /// AppBar title row: the listing's photo/title (tap → item detail) and the
 /// other participant's name (tap → their public profile) so a seller can
 /// immediately see who they're chatting with about which item.
-class _ChatHeader extends StatelessWidget {
+class _ChatHeader extends ConsumerWidget {
   const _ChatHeader({required this.room, required this.currentUserId});
 
   final ChatRoom room;
   final String? currentUserId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final otherId = currentUserId == null
         ? null
         : room.otherParticipantId(currentUserId!);
 
+    final profile = otherId == null
+        ? null
+        : ref.watch(_otherProfileProvider(otherId)).valueOrNull;
+    final name = profile?.fullName ?? '...';
+
     return InkWell(
-      onTap: () => context.push('/items/${room.itemId}'),
+      onTap: otherId == null ? null : () => context.push('/profile/$otherId'),
       child: Row(
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundImage: room.item.images.isNotEmpty
-                ? NetworkImage(room.item.images.first)
+            backgroundImage: profile?.avatarUrl != null
+                ? NetworkImage(profile!.avatarUrl!)
                 : null,
-            child: room.item.images.isEmpty
-                ? const Icon(Icons.shopping_bag_outlined, size: 18)
+            child: profile?.avatarUrl == null
+                ? Text(
+                    name == '...' || name.isEmpty ? '?' : name[0].toUpperCase(),
+                  )
                 : null,
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  room.item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                if (otherId != null)
-                  GestureDetector(
-                    onTap: () => context.push('/profile/$otherId'),
-                    child: Consumer(
-                      builder: (context, ref, _) {
-                        final profileAsync = ref.watch(
-                          _otherProfileProvider(otherId),
-                        );
-                        final name = profileAsync.valueOrNull?.fullName;
-                        return Text(
-                          name ?? '...',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                                decoration: TextDecoration.underline,
-                              ),
-                        );
-                      },
-                    ),
-                  ),
-              ],
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
         ],

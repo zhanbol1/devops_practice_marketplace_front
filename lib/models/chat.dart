@@ -36,6 +36,7 @@ class ChatRoom {
   final DateTime updatedAt;
   final Item item;
   final Message? lastMessage;
+  final int unreadCount;
 
   const ChatRoom({
     required this.id,
@@ -46,6 +47,7 @@ class ChatRoom {
     required this.updatedAt,
     required this.item,
     this.lastMessage,
+    this.unreadCount = 0,
   });
 
   factory ChatRoom.fromJson(Map<String, dynamic> json) => ChatRoom(
@@ -59,6 +61,7 @@ class ChatRoom {
     lastMessage: json['last_message'] == null
         ? null
         : Message.fromJson(json['last_message'] as Map<String, dynamic>),
+    unreadCount: json['unread_count'] as int? ?? 0,
   );
 
   /// Returns the id of the participant on the other side of [currentUserId].

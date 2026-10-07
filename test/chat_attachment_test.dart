@@ -188,9 +188,23 @@ void main() {
   ) async {
     final socket = await openChat(tester, fromListing: false);
     expect(find.text('Sent with your next message'), findsNothing);
+    expect(find.text('Seller'), findsOneWidget);
+    expect(find.text('New item'), findsNothing);
     await tester.enterText(find.byType(TextField), 'Hello again');
     await tester.tap(find.byIcon(Icons.send));
     expect(socket.sent.single.imageUrl, isNull);
+  });
+
+  testWidgets('chat remains laid out when the keyboard opens', (tester) async {
+    addTearDown(tester.view.resetViewInsets);
+    await openChat(tester, fromListing: false);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Earlier conversation'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('removing the listing preview sends text without a photo', (

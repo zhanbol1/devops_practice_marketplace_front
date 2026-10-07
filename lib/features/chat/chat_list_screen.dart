@@ -9,7 +9,7 @@ import '../../models/profile.dart';
 import '../profile/profile_repository.dart';
 import 'chat_repository.dart';
 
-final _roomsProvider = FutureProvider.autoDispose<List<ChatRoom>>((ref) {
+final chatRoomsProvider = FutureProvider.autoDispose<List<ChatRoom>>((ref) {
   return ref.watch(chatRepositoryProvider).listRooms();
 });
 
@@ -51,15 +51,15 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final roomsAsync = ref.watch(_roomsProvider);
+    final roomsAsync = ref.watch(chatRoomsProvider);
     final currentUserId = ref.watch(myProfileProvider).valueOrNull?.id;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Chats')),
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(_roomsProvider);
-          await ref.read(_roomsProvider.future);
+          ref.invalidate(chatRoomsProvider);
+          await ref.read(chatRoomsProvider.future);
         },
         child: roomsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -147,13 +147,25 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: last != null
-                        ? Text(
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (last != null)
+                          Text(
                             formatChatTimestamp(last.createdAt),
                             style: Theme.of(context).textTheme.bodySmall,
-                          )
-                        : null,
-                    onTap: () => context.push('/chats/${room.id}', extra: room),
+                          ),
+                        if (room.unreadCount > 0) ...[
+                          const SizedBox(height: 4),
+                          _UnreadBadge(count: room.unreadCount),
+                        ],
+                      ],
+                    ),
+                    onTap: () async {
+                      await context.push('/chats/${room.id}', extra: room);
+                      ref.invalidate(chatRoomsProvider);
+                    },
                   ),
                 );
               },
@@ -201,12 +213,39 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       await ref.read(chatRepositoryProvider).deleteRoom(roomId);
     } on ApiException catch (e) {
       if (mounted) setState(() => _hiddenRoomIds.remove(roomId));
-      ref.invalidate(_roomsProvider);
+      ref.invalidate(chatRoomsProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
+  }
+}
+
+class _UnreadBadge extends StatelessWidget {
+  const _UnreadBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primary,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onPrimary,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
   }
 }
