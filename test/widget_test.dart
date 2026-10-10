@@ -82,9 +82,8 @@ void main() {
       expect(MediaQuery.sizeOf(loginContext).width, width > 720 ? 720 : width);
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Create an account'));
-      await tester.pumpAndSettle();
-      expect(find.byType(TextFormField), findsNWidgets(3));
+      expect(find.text('Send login code'), findsOneWidget);
+      expect(find.byType(TextFormField), findsOneWidget);
       for (final field in find.byType(TextFormField).evaluate()) {
         expect(
           tester.getSize(find.byWidget(field.widget)).width,

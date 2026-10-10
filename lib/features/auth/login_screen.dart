@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/api_exception.dart';
@@ -16,39 +19,65 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _nameController = TextEditingController();
-  bool _registering = false;
-  bool _obscurePassword = true;
+  final _codeController = TextEditingController();
+  bool _codeSent = false;
   bool _loading = false;
+  int _resendRemaining = 0;
+  Timer? _timer;
 
   @override
   void dispose() {
+    _timer?.cancel();
     _emailController.dispose();
-    _passwordController.dispose();
-    _nameController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  void _startResendTimer(int seconds) {
+    _timer?.cancel();
+    setState(() => _resendRemaining = seconds);
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || _resendRemaining <= 1) {
+        timer.cancel();
+        if (mounted) setState(() => _resendRemaining = 0);
+      } else {
+        setState(() => _resendRemaining--);
+      }
+    });
+  }
+
+  Future<void> _requestCode() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    final email = _emailController.text.trim();
     try {
-      final auth = ref.read(authRepositoryProvider);
-      if (_registering) {
-        await auth.register(
-          email,
-          _passwordController.text,
-          _nameController.text.trim(),
-        );
-      } else {
-        await auth.signIn(email, _passwordController.text);
-      }
-      // The router observes the session and opens the feed.
+      final delivery = await ref
+          .read(authRepositoryProvider)
+          .requestCode(_emailController.text.trim().toLowerCase());
+      if (!mounted) return;
+      setState(() => _codeSent = true);
+      _startResendTimer(delivery.resendAfter);
     } on ApiException catch (e) {
       _showError(e.message);
-    } catch (e) {
+    } catch (_) {
+      _showError('Unable to send a login code. Please try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _verifyCode() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _loading = true);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .verifyCode(
+            _emailController.text.trim().toLowerCase(),
+            _codeController.text,
+          );
+    } on ApiException catch (e) {
+      _showError(e.message);
+    } catch (_) {
       _showError('Unable to sign in. Please try again.');
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -107,9 +136,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _registering
-                          ? 'Create your account'
-                          : 'Sign in to your account',
+                      _codeSent
+                          ? 'Enter the code sent to your email'
+                          : 'Sign in with your email',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(
@@ -123,96 +152,80 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       decoration: const InputDecoration(labelText: 'Email'),
+                      enabled: !_loading && !_codeSent,
                       validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Email is required';
-                        }
-                        if (!value.contains('@')) {
-                          return 'Enter a valid email';
-                        }
-                        return null;
+                        final email = value?.trim() ?? '';
+                        return RegExp(
+                              r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                            ).hasMatch(email)
+                            ? null
+                            : 'Enter a valid email';
                       },
-                      enabled: !_loading,
                     ),
-                    if (_registering) ...[
+                    if (_codeSent) ...[
                       const SizedBox(height: 16),
                       TextFormField(
-                        controller: _nameController,
+                        controller: _codeController,
                         enabled: !_loading,
-                        autofillHints: const [AutofillHints.name],
+                        autofocus: true,
+                        keyboardType: TextInputType.number,
+                        autofillHints: const [AutofillHints.oneTimeCode],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(6),
+                        ],
                         decoration: const InputDecoration(
-                          labelText: 'Full name',
+                          labelText: '6-digit code',
                         ),
-                        validator: (value) {
-                          final length = value?.trim().length ?? 0;
-                          return length < 2 || length > 255
-                              ? 'Use 2–255 characters'
-                              : null;
-                        },
+                        validator: (value) => value?.length == 6
+                            ? null
+                            : 'Enter the 6-digit code',
+                        onFieldSubmitted: (_) =>
+                            _loading ? null : _verifyCode(),
                       ),
                     ],
                     const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _passwordController,
-                      enabled: !_loading,
-                      obscureText: _obscurePassword,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      autofillHints: [
-                        _registering
-                            ? AutofillHints.newPassword
-                            : AutofillHints.password,
-                      ],
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        suffixIcon: IconButton(
-                          tooltip: _obscurePassword
-                              ? 'Show password'
-                              : 'Hide password',
-                          onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword,
-                          ),
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                          ),
-                        ),
-                      ),
-                      validator: (value) {
-                        final length = value?.length ?? 0;
-                        return length < 8 || length > 128
-                            ? 'Use 8–128 characters'
-                            : null;
-                      },
-                      onFieldSubmitted: (_) {
-                        if (!_loading) _submit();
-                      },
-                    ),
-                    const SizedBox(height: 16),
                     FilledButton(
-                      onPressed: _loading ? null : _submit,
+                      onPressed: _loading
+                          ? null
+                          : (_codeSent ? _verifyCode : _requestCode),
                       child: _loading
                           ? const SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Text(_registering ? 'Create account' : 'Sign in'),
+                          : Text(
+                              _codeSent
+                                  ? 'Verify and sign in'
+                                  : 'Send login code',
+                            ),
                     ),
-                    TextButton(
-                      onPressed: _loading
-                          ? null
-                          : () {
-                              _formKey.currentState?.reset();
-                              setState(() => _registering = !_registering);
-                            },
-                      child: Text(
-                        _registering
-                            ? 'Already have an account? Sign in'
-                            : 'Create an account',
+                    if (_codeSent) ...[
+                      TextButton(
+                        onPressed: _loading || _resendRemaining > 0
+                            ? null
+                            : _requestCode,
+                        child: Text(
+                          _resendRemaining > 0
+                              ? 'Resend in ${_resendRemaining}s'
+                              : 'Resend code',
+                        ),
                       ),
-                    ),
+                      TextButton(
+                        onPressed: _loading
+                            ? null
+                            : () {
+                                _timer?.cancel();
+                                _codeController.clear();
+                                setState(() {
+                                  _codeSent = false;
+                                  _resendRemaining = 0;
+                                });
+                              },
+                        child: const Text('Use a different email'),
+                      ),
+                    ],
                   ],
                 ),
               ),

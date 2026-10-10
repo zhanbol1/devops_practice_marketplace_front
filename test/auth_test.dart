@@ -108,13 +108,13 @@ void main() {
   });
 
   test(
-    'login uses backend credentials and persists the returned JWT',
+    'verification uses the emailed code and persists the returned JWT',
     () async {
-      await auth.signIn('user@example.com', 'password123');
-      expect(adapter.request!.path, '/auth/login');
+      await auth.verifyCode('user@example.com', '123456');
+      expect(adapter.request!.path, '/auth/email/verify');
       expect(adapter.request!.data, {
         'email': 'user@example.com',
-        'password': 'password123',
+        'code': '123456',
       });
       expect(adapter.request!.headers, isNot(contains('Authorization')));
       expect(session.isSignedIn, isTrue);
@@ -124,25 +124,27 @@ void main() {
     },
   );
 
-  test('registration sends full_name and signs in', () async {
-    await auth.register('user@example.com', 'password123', 'Example User');
-    expect(adapter.request!.path, '/auth/register');
-    expect(adapter.request!.data['full_name'], 'Example User');
-    expect(session.accessToken, 'backend-jwt');
+  test('request code sends only the email', () async {
+    adapter.body = {'expires_in': 600, 'resend_after': 60};
+    final delivery = await auth.requestCode('user@example.com');
+    expect(adapter.request!.path, '/auth/email/request');
+    expect(adapter.request!.data, {'email': 'user@example.com'});
+    expect(delivery.expiresIn, 600);
+    expect(delivery.resendAfter, 60);
   });
 
   test(
-    'invalid credentials show the backend error without creating a session',
+    'invalid code shows the backend error without creating a session',
     () async {
       adapter.status = 401;
-      adapter.body = {'detail': 'Invalid email or password.'};
+      adapter.body = {'detail': 'Invalid or expired login code.'};
       await expectLater(
-        auth.signIn('user@example.com', 'wrongpass'),
+        auth.verifyCode('user@example.com', '000000'),
         throwsA(
           isA<ApiException>().having(
             (e) => e.message,
             'message',
-            'Invalid email or password.',
+            'Invalid or expired login code.',
           ),
         ),
       );
@@ -154,7 +156,7 @@ void main() {
   test('missing access token does not create a session', () async {
     adapter.body = {};
     await expectLater(
-      auth.signIn('user@example.com', 'password123'),
+      auth.verifyCode('user@example.com', '123456'),
       throwsA(isA<ApiException>()),
     );
     expect(session.isSignedIn, isFalse);
