@@ -55,6 +55,12 @@ void main() {
         expect(theme.useMaterial3, isTrue);
         expect(theme.brightness, brightness);
         expect(theme.colorScheme.brightness, brightness);
+        final overlays = theme.appBarTheme.systemOverlayStyle!;
+        expect(overlays.statusBarColor, Colors.transparent);
+        expect(
+          overlays.statusBarIconBrightness,
+          brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+        );
       }
       await GoogleFonts.pendingFonts();
     },

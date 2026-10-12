@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens lifted from `design/Barakholka App.dc.html` — layout
@@ -35,6 +36,22 @@ class AppColors {
   static const darkBg = Color(0xFF1E1A16);
   static const darkSurface = Color(0xFF2A241F);
   static const darkText = Color(0xFFF3EEE4);
+}
+
+SystemUiOverlayStyle appSystemUiOverlayStyle(Brightness brightness) {
+  final isDark = brightness == Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+    statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: isDark
+        ? Brightness.light
+        : Brightness.dark,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemStatusBarContrastEnforced: false,
+    systemNavigationBarContrastEnforced: false,
+  );
 }
 
 ThemeData buildAppTheme(Brightness brightness) {
@@ -108,6 +125,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       titleTextStyle: heading(size: 20),
       iconTheme: IconThemeData(color: text),
+      systemOverlayStyle: appSystemUiOverlayStyle(brightness),
     ),
     cardTheme: CardThemeData(
       color: surface,
