@@ -1,6 +1,8 @@
 import 'item.dart';
 
 class Profile {
+  static const adminEmail = 'uca_marketplace_admin@admin.com';
+
   final String id;
   final String authId;
   final String email;
@@ -9,6 +11,8 @@ class Profile {
   final DateTime createdAt;
   final DateTime updatedAt;
   final List<Item> items;
+
+  bool get isAdmin => email.toLowerCase() == adminEmail;
 
   const Profile({
     required this.id,
@@ -42,6 +46,8 @@ class ProfilePublic {
   final String? avatarUrl;
   final DateTime createdAt;
   final List<Item> items;
+
+  bool get isAdmin => email.toLowerCase() == Profile.adminEmail;
 
   const ProfilePublic({
     required this.id,

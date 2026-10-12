@@ -50,12 +50,13 @@ class PublicProfileScreen extends ConsumerWidget {
                 profile.fullName,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-              Text(
-                profile.email,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+              if (!profile.isAdmin)
+                Text(
+                  profile.email,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
               const SizedBox(height: 4),
               Text(
                 'Member since ${DateFormat.yMMMM().format(profile.createdAt.toLocal())}',

@@ -100,12 +100,13 @@ class ProfileScreen extends ConsumerWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                Center(
-                  child: Text(
-                    profile.email,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                if (!profile.isAdmin)
+                  Center(
+                    child: Text(
+                      profile.email,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
                   ),
-                ),
                 const SizedBox(height: 8),
                 Center(
                   child: OutlinedButton(

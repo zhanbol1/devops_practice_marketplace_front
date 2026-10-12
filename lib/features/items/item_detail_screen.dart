@@ -60,9 +60,7 @@ class ItemDetailScreen extends ConsumerWidget {
     final itemAsync = ref.watch(_itemProvider(itemId));
     final currentProfile = ref.watch(myProfileProvider).valueOrNull;
     final currentUserId = currentProfile?.id;
-    final isAdmin =
-        currentProfile?.email.toLowerCase() ==
-        'uca_marketplace_admin@admin.com';
+    final isAdmin = currentProfile?.isAdmin ?? false;
 
     return Scaffold(
       appBar: AppBar(

@@ -222,7 +222,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             )
                           : Text(
                               _codeSent
-                                  ? 'Verify and sign in'
+                                  ? (_requiresPassword
+                                        ? 'Sign in'
+                                        : 'Verify and sign in')
                                   : 'Send login code',
                             ),
                     ),
