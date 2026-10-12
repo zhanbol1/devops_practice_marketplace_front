@@ -21,6 +21,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _codeController = TextEditingController();
   bool _codeSent = false;
+  bool _requiresPassword = false;
   bool _loading = false;
   int _resendRemaining = 0;
   Timer? _timer;
@@ -54,8 +55,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .read(authRepositoryProvider)
           .requestCode(_emailController.text.trim().toLowerCase());
       if (!mounted) return;
-      setState(() => _codeSent = true);
-      _startResendTimer(delivery.resendAfter);
+      setState(() {
+        _codeSent = true;
+        _requiresPassword = delivery.requiresPassword;
+      });
+      if (!delivery.requiresPassword) {
+        _startResendTimer(delivery.resendAfter);
+      }
     } on ApiException catch (e) {
       _showError(e.message);
     } catch (_) {
@@ -137,7 +143,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 8),
                     Text(
                       _codeSent
-                          ? 'Enter the code sent to your email'
+                          ? (_requiresPassword
+                                ? 'Enter the admin password'
+                                : 'Enter the code sent to your email')
                           : 'Sign in with your email',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -155,11 +163,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       enabled: !_loading && !_codeSent,
                       validator: (value) {
                         final email = value?.trim() ?? '';
-                        return RegExp(
-                              r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                            ).hasMatch(email)
-                            ? null
-                            : 'Enter a valid email';
+                        final normalized = email.toLowerCase();
+                        if (normalized == 'uca_marketplace_admin@admin.com' ||
+                            normalized.endsWith('@ucentralasia.org')) {
+                          return null;
+                        }
+                        return 'Use your @ucentralasia.org email';
                       },
                     ),
                     if (_codeSent) ...[
@@ -168,18 +177,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         controller: _codeController,
                         enabled: !_loading,
                         autofocus: true,
-                        keyboardType: TextInputType.number,
-                        autofillHints: const [AutofillHints.oneTimeCode],
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(6),
-                        ],
-                        decoration: const InputDecoration(
-                          labelText: '6-digit code',
+                        obscureText: _requiresPassword,
+                        keyboardType: _requiresPassword
+                            ? TextInputType.visiblePassword
+                            : TextInputType.number,
+                        autofillHints: _requiresPassword
+                            ? const [AutofillHints.password]
+                            : const [AutofillHints.oneTimeCode],
+                        inputFormatters: _requiresPassword
+                            ? [LengthLimitingTextInputFormatter(128)]
+                            : [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(6),
+                              ],
+                        decoration: InputDecoration(
+                          labelText: _requiresPassword
+                              ? 'Admin password'
+                              : '6-digit code',
                         ),
-                        validator: (value) => value?.length == 6
-                            ? null
-                            : 'Enter the 6-digit code',
+                        validator: (value) {
+                          if (_requiresPassword) {
+                            return (value?.isNotEmpty ?? false)
+                                ? null
+                                : 'Enter the admin password';
+                          }
+                          return value?.length == 6
+                              ? null
+                              : 'Enter the 6-digit code';
+                        },
                         onFieldSubmitted: (_) =>
                             _loading ? null : _verifyCode(),
                       ),
@@ -201,7 +226,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   : 'Send login code',
                             ),
                     ),
-                    if (_codeSent) ...[
+                    if (_codeSent && !_requiresPassword) ...[
                       TextButton(
                         onPressed: _loading || _resendRemaining > 0
                             ? null
@@ -220,7 +245,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 _codeController.clear();
                                 setState(() {
                                   _codeSent = false;
+                                  _requiresPassword = false;
                                   _resendRemaining = 0;
+                                });
+                              },
+                        child: const Text('Use a different email'),
+                      ),
+                    ] else if (_codeSent) ...[
+                      TextButton(
+                        onPressed: _loading
+                            ? null
+                            : () {
+                                _codeController.clear();
+                                setState(() {
+                                  _codeSent = false;
+                                  _requiresPassword = false;
                                 });
                               },
                         child: const Text('Use a different email'),

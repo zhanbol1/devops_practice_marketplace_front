@@ -92,6 +92,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   _NavItem(
                     icon: Icons.person_outline,
                     selectedIcon: Icons.person,
+                    iconAsset: 'assets/icons/user.png',
                     label: 'Profile',
                     selected: _tabIndex == 2,
                     onTap: () => setState(() => _tabIndex = 2),

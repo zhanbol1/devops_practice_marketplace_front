@@ -34,6 +34,7 @@ flutter:
   assets:
     - assets/icons/shopping-cart.png
     - assets/icons/paper-plane.png
+    - assets/icons/user.png
     - assets/icons/food.png
     - assets/icons/drinks.png
     - assets/icons/other.png

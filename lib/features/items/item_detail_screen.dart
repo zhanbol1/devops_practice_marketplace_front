@@ -58,7 +58,11 @@ class ItemDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final itemAsync = ref.watch(_itemProvider(itemId));
-    final currentUserId = ref.watch(myProfileProvider).valueOrNull?.id;
+    final currentProfile = ref.watch(myProfileProvider).valueOrNull;
+    final currentUserId = currentProfile?.id;
+    final isAdmin =
+        currentProfile?.email.toLowerCase() ==
+        'uca_marketplace_admin@admin.com';
 
     return Scaffold(
       appBar: AppBar(
@@ -68,14 +72,15 @@ class ItemDetailScreen extends ConsumerWidget {
             final favorites = ref.watch(favoritesControllerProvider);
             final isFavorited =
                 favorites.valueOrNull?.contains(item.id) ?? false;
-            if (isOwner) {
+            if (isOwner || isAdmin) {
               return [
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  tooltip: 'Edit',
-                  onPressed: () =>
-                      context.push('/items/${item.id}/edit', extra: item),
-                ),
+                if (isOwner)
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    tooltip: 'Edit',
+                    onPressed: () =>
+                        context.push('/items/${item.id}/edit', extra: item),
+                  ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline),
                   tooltip: 'Delete',

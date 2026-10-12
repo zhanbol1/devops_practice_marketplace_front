@@ -6,10 +6,15 @@ import '../../core/api_exception.dart';
 import '../../core/auth_session.dart';
 
 class CodeDelivery {
-  const CodeDelivery({required this.expiresIn, required this.resendAfter});
+  const CodeDelivery({
+    required this.expiresIn,
+    required this.resendAfter,
+    required this.requiresPassword,
+  });
 
   final int expiresIn;
   final int resendAfter;
+  final bool requiresPassword;
 }
 
 class AuthRepository {
@@ -27,6 +32,7 @@ class AuthRepository {
       return CodeDelivery(
         expiresIn: response.data?['expires_in'] as int? ?? 600,
         resendAfter: response.data?['resend_after'] as int? ?? 60,
+        requiresPassword: response.data?['requires_password'] as bool? ?? false,
       );
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
