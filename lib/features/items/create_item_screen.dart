@@ -567,25 +567,65 @@ class _ImagePositionEditorState extends State<_ImagePositionEditor> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Drag once to position both previews',
+                'Drag to position the photo inside both frames',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 10),
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Item page'),
-              ),
-              const SizedBox(height: 4),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: SizedBox(width: 420, height: 210, child: _image()),
-              ),
-              const SizedBox(height: 12),
-              const Align(alignment: Alignment.centerLeft, child: Text('Feed')),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox.square(dimension: 170, child: _image()),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: AspectRatio(
+                    aspectRatio: 2,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      alignment: Alignment.center,
+                      children: [
+                        _image(),
+                        IgnorePointer(
+                          child: DecoratedBox(
+                            key: const Key('item-page-frame'),
+                            decoration: BoxDecoration(
+                              color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                          ),
+                        ),
+                        Center(
+                          child: FractionallySizedBox(
+                            heightFactor: 0.81,
+                            child: AspectRatio(
+                              aspectRatio: 1,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  key: const Key('feed-frame'),
+                                  decoration: BoxDecoration(
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const Positioned(
+                          top: 8,
+                          left: 10,
+                          child: _FrameLabel('Item page'),
+                        ),
+                        const Align(
+                          alignment: Alignment(0, -0.63),
+                          child: _FrameLabel('Feed'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -601,6 +641,27 @@ class _ImagePositionEditorState extends State<_ImagePositionEditor> {
           child: const Text('Done'),
         ),
       ],
+    );
+  }
+}
+
+class _FrameLabel extends StatelessWidget {
+  const _FrameLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: Colors.white,
+        fontWeight: FontWeight.w800,
+        shadows: const [
+          Shadow(color: Colors.black87, blurRadius: 4),
+          Shadow(color: Colors.black87, offset: Offset(1, 1)),
+        ],
+      ),
     );
   }
 }
