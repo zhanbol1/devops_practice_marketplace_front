@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,13 +11,15 @@ import 'core/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final container = ProviderContainer();
-  await container.read(authSessionProvider).restore();
   runApp(
     UncontrolledProviderScope(
       container: container,
       child: const MarketplaceApp(),
     ),
   );
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(container.read(authSessionProvider).restore());
+  });
 }
 
 class MarketplaceApp extends ConsumerWidget {

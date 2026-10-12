@@ -9,9 +9,11 @@ class AuthSession extends ChangeNotifier {
   final FlutterSecureStorage _storage;
   static const _tokenKey = 'marketplace_access_token';
   String? _accessToken;
+  bool _isRestored = false;
 
   String? get accessToken => _accessToken;
   bool get isSignedIn => _accessToken != null;
+  bool get isRestored => _isRestored;
 
   Future<void> restore() async {
     try {
@@ -20,6 +22,7 @@ class AuthSession extends ChangeNotifier {
     } catch (_) {
       _accessToken = null;
     }
+    _isRestored = true;
     notifyListeners();
   }
 
@@ -27,6 +30,7 @@ class AuthSession extends ChangeNotifier {
     if (token.isEmpty) throw const FormatException('Missing access token.');
     await _storage.write(key: _tokenKey, value: token);
     _accessToken = token;
+    _isRestored = true;
     notifyListeners();
   }
 

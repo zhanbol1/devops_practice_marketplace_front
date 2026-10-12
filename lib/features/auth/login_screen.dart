@@ -136,7 +136,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      'Marketplace',
+                      'UCA Marketplace',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
@@ -146,7 +146,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? (_requiresPassword
                                 ? 'Enter the admin password'
                                 : 'Enter the code sent to your email')
-                          : 'Sign in with your email',
+                          : 'Sign in with your UCA email',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,16 +17,23 @@ final routerProvider = Provider<GoRouter>((ref) {
   final session = ref.read(authSessionProvider);
 
   final router = GoRouter(
-    initialLocation: '/',
+    initialLocation: '/loading',
     refreshListenable: session,
     redirect: (context, state) {
       final signedIn = session.isSignedIn;
       final onLogin = state.matchedLocation == '/login';
+      final onLoading = state.matchedLocation == '/loading';
+      if (!session.isRestored) return onLoading ? null : '/loading';
+      if (onLoading) return signedIn ? '/' : '/login';
       if (!signedIn) return onLogin ? null : '/login';
       if (signedIn && onLogin) return '/';
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/loading',
+        builder: (context, state) => const _StartupScreen(),
+      ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/', builder: (context, state) => const HomeShell()),
       GoRoute(
@@ -67,3 +75,47 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+class _StartupScreen extends StatelessWidget {
+  const _StartupScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: Color(0xFF8F4F32),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'M',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 48,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            SizedBox(height: 12),
+            Text(
+              'UCA Marketplace',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(height: 24),
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                color: Colors.white,
+                strokeWidth: 2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
