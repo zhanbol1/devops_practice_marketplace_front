@@ -597,17 +597,34 @@ class _ImagePositionEditorState extends State<_ImagePositionEditor> {
                             heightFactor: 0.81,
                             child: AspectRatio(
                               aspectRatio: 1,
-                              child: IgnorePointer(
-                                child: DecoratedBox(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Stack(
                                   key: const Key('feed-frame'),
-                                  decoration: BoxDecoration(
-                                    color: Colors.transparent,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 2,
+                                  fit: StackFit.expand,
+                                  children: [
+                                    _image(),
+                                    IgnorePointer(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: Colors.transparent,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 2,
+                                          ),
+                                          boxShadow: const [
+                                            BoxShadow(
+                                              color: Colors.black45,
+                                              blurRadius: 5,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -619,7 +636,7 @@ class _ImagePositionEditorState extends State<_ImagePositionEditor> {
                           child: _FrameLabel('Item page'),
                         ),
                         const Align(
-                          alignment: Alignment(0, -0.63),
+                          alignment: Alignment(0, -0.64),
                           child: _FrameLabel('Feed'),
                         ),
                       ],
