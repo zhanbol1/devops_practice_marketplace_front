@@ -81,8 +81,8 @@ class _StartupScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFF8F4F32),
+    final colorScheme = Theme.of(context).colorScheme;
+    return Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -90,7 +90,7 @@ class _StartupScreen extends StatelessWidget {
             Text(
               'M',
               style: TextStyle(
-                color: Colors.white,
+                color: colorScheme.primary,
                 fontSize: 48,
                 fontWeight: FontWeight.w900,
               ),
@@ -99,7 +99,7 @@ class _StartupScreen extends StatelessWidget {
             Text(
               'UCA Marketplace',
               style: TextStyle(
-                color: Colors.white,
+                color: colorScheme.onSurface,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
@@ -109,7 +109,7 @@ class _StartupScreen extends StatelessWidget {
               width: 22,
               height: 22,
               child: CircularProgressIndicator(
-                color: Colors.white,
+                color: colorScheme.primary,
                 strokeWidth: 2,
               ),
             ),

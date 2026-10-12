@@ -22,7 +22,7 @@ COPY pubspec.yaml pubspec.lock ./
 RUN flutter pub get --enforce-lockfile
 
 COPY . .
-RUN flutter build web --release --no-wasm-dry-run
+RUN flutter build web --release --no-wasm-dry-run --pwa-strategy=none
 
 FROM nginx:1.29-alpine
 

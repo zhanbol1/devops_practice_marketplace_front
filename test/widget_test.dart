@@ -83,6 +83,8 @@ void main() {
       expect(tester.takeException(), isNull);
 
       expect(find.text('Send login code'), findsOneWidget);
+      expect(find.text('UCA Marketplace'), findsOneWidget);
+      expect(find.text('Sign in with your UCA email'), findsOneWidget);
       expect(find.byType(TextFormField), findsOneWidget);
       for (final field in find.byType(TextFormField).evaluate()) {
         expect(
