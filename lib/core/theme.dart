@@ -40,15 +40,16 @@ class AppColors {
 
 SystemUiOverlayStyle appSystemUiOverlayStyle(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
+  final background = isDark ? AppColors.darkBg : Colors.white;
   return SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
+    statusBarColor: background,
     statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
     statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarColor: background,
     systemNavigationBarIconBrightness: isDark
         ? Brightness.light
         : Brightness.dark,
-    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarDividerColor: background,
     systemStatusBarContrastEnforced: false,
     systemNavigationBarContrastEnforced: false,
   );
