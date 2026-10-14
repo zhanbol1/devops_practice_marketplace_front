@@ -7,16 +7,22 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: ItemImageCarousel(
-            images: [
-              'https://example.invalid/first.png',
-              'https://example.invalid/second.png',
+          body: ListView(
+            children: [
+              ItemImageCarousel(
+                images: [
+                  'https://example.invalid/first.png',
+                  'https://example.invalid/second.png',
+                ],
+              ),
             ],
           ),
         ),
       ),
     );
 
+    final carouselSize = tester.getSize(find.byType(ItemImageCarousel));
+    expect(carouselSize.height, carouselSize.width);
     expect(find.byKey(const Key('carousel-next')), findsOneWidget);
     expect(find.byKey(const Key('carousel-previous')), findsNothing);
 

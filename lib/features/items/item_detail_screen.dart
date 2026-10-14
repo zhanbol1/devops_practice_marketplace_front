@@ -308,9 +308,8 @@ class _ItemImageCarouselState extends State<ItemImageCarousel> {
     final images = widget.images;
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: SizedBox(
-        height: 260,
-        width: double.infinity,
+      child: AspectRatio(
+        aspectRatio: 1,
         child: images.isNotEmpty
             ? Stack(
                 alignment: Alignment.bottomCenter,
