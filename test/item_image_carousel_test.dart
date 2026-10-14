@@ -5,10 +5,10 @@ import 'package:marketplace/features/items/item_detail_screen.dart';
 void main() {
   testWidgets('carousel arrows navigate forward and back', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
           body: ListView(
-            children: [
+            children: const [
               ItemImageCarousel(
                 images: [
                   'https://example.invalid/first.png',
