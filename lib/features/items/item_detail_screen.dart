@@ -33,7 +33,9 @@ class ItemDetailScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete listing?'),
-        content: const Text('This will archive the listing.'),
+        content: const Text(
+          'This will permanently delete the listing. This cannot be undone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
