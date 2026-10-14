@@ -56,9 +56,18 @@ void main() {
         expect(theme.brightness, brightness);
         expect(theme.colorScheme.brightness, brightness);
         final overlays = theme.appBarTheme.systemOverlayStyle!;
-        expect(overlays.statusBarColor, Colors.transparent);
+        final systemBarColor = brightness == Brightness.dark
+            ? AppColors.darkBg
+            : Colors.white;
+        expect(overlays.statusBarColor, systemBarColor);
+        expect(overlays.systemNavigationBarColor, systemBarColor);
+        expect(overlays.systemNavigationBarDividerColor, systemBarColor);
         expect(
           overlays.statusBarIconBrightness,
+          brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+        );
+        expect(
+          overlays.systemNavigationBarIconBrightness,
           brightness == Brightness.dark ? Brightness.light : Brightness.dark,
         );
       }
