@@ -6,6 +6,7 @@ class Message {
   final String senderId;
   final String text;
   final String? imageUrl;
+  final bool imageDeleted;
   final DateTime createdAt;
 
   const Message({
@@ -14,6 +15,7 @@ class Message {
     required this.senderId,
     required this.text,
     this.imageUrl,
+    this.imageDeleted = false,
     required this.createdAt,
   });
 
@@ -23,18 +25,19 @@ class Message {
     senderId: json['sender_id'] as String,
     text: json['text'] as String,
     imageUrl: json['image_url'] as String?,
+    imageDeleted: json['image_deleted'] as bool? ?? false,
     createdAt: DateTime.parse(json['created_at'] as String),
   );
 }
 
 class ChatRoom {
   final String id;
-  final String itemId;
+  final String? itemId;
   final String buyerId;
   final String sellerId;
   final DateTime createdAt;
   final DateTime updatedAt;
-  final Item item;
+  final Item? item;
   final Message? lastMessage;
   final int unreadCount;
 
@@ -52,12 +55,14 @@ class ChatRoom {
 
   factory ChatRoom.fromJson(Map<String, dynamic> json) => ChatRoom(
     id: json['id'] as String,
-    itemId: json['item_id'] as String,
+    itemId: json['item_id'] as String?,
     buyerId: json['buyer_id'] as String,
     sellerId: json['seller_id'] as String,
     createdAt: DateTime.parse(json['created_at'] as String),
     updatedAt: DateTime.parse(json['updated_at'] as String),
-    item: Item.fromJson(json['item'] as Map<String, dynamic>),
+    item: json['item'] == null
+        ? null
+        : Item.fromJson(json['item'] as Map<String, dynamic>),
     lastMessage: json['last_message'] == null
         ? null
         : Message.fromJson(json['last_message'] as Map<String, dynamic>),

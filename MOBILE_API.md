@@ -8,8 +8,8 @@ its S3-compatible API and served through Caddy.
 
 | Environment | Base URL |
 |---|---|
-| Docker Compose via Caddy | `http://localhost` |
-| Android emulator via Caddy | `http://10.0.2.2` |
+| Production Docker Compose via Caddy | `https://<DOMAIN>` |
+| Android emulator to a separately configured local API | `http://10.0.2.2:8000` |
 | FastAPI running directly | `http://localhost:8000` |
 | Remote deployment | Your self-hosted HTTPS origin |
 
@@ -18,16 +18,28 @@ and `/redoc`; `/health` is outside the `/api/v1` prefix.
 
 ## 2. Authentication flow
 
-1. Register with `POST /api/v1/auth/register` and JSON
-   `{"email": "user@example.com", "password": "password123", "full_name": "Example User"}`,
-   or log in with `POST /api/v1/auth/login` and JSON containing `email` and `password`.
-2. Both endpoints return `{"access_token": "<JWT>", "token_type": "bearer"}`.
-   Registration returns 201; login returns 200. Passwords must be 8–128 characters;
-   full names must be 2–255 characters. Duplicate registration returns 409,
-   invalid credentials return 401, and invalid input returns 422.
+1. Request a code with `POST /api/v1/auth/email/request` and JSON
+   `{"email": "first.last_2026@ucentralasia.org"}`. HTTP 202 returns `message`,
+   `expires_in`, `resend_after`, and `requires_password` (normally false).
+   Only `@ucentralasia.org` and the reserved admin account are allowed (403 otherwise).
+2. Verify with `POST /api/v1/auth/email/verify` and JSON containing the same
+   `email` and the six-digit `code`. HTTP 200 returns
+   `{"access_token": "<JWT>", "token_type": "bearer", "is_new_user": true}`;
+   `is_new_user` is false for an existing profile. First sign-in creates a profile
+   with a name derived from the email. Invalid/expired codes return 401, invalid
+   input returns 422, excessive requests return 429, and email delivery failures
+   return 503. Defaults: 10-minute expiry, five verification attempts, 60-second
+   resend interval, and five requests per hour per email; configured with `OTP_*`.
 3. The client stores the token in platform secure storage and restores it on startup.
 4. Authenticated REST requests use `Authorization: Bearer <access_token>`.
 5. Chat WebSockets use `?token=<access_token>`.
+
+The reserved `uca_marketplace_admin@admin.com` account receives no email. Its
+request returns `requires_password: true`; verification takes its password in
+`code`. When its profile is absent or password hash is null, the first submitted
+password is stored as its password. Initialize this account before public access;
+see the backend deployment guide for the migration that resets its hash.
+The former `/auth/register` and `/auth/login` endpoints are removed.
 
 The backend signs JWTs with `JWT_SECRET` using HS256. Token lifetime is configured by
 `JWT_EXPIRE_MINUTES` (default 1440 minutes). There is no refresh or server-side logout endpoint.
@@ -80,7 +92,7 @@ All paths below are prefixed with `/api/v1` unless noted otherwise. 🔒 = requi
 | POST | `/items` | 🔒 | Create item. Body: `ItemCreate` → 201 `ItemResponse` |
 | GET | `/items/{item_id}` | — | Get one item |
 | PUT | `/items/{item_id}` | 🔒 (seller only) | Partial update, any of `ItemUpdate` fields |
-| DELETE | `/items/{item_id}` | 🔒 (seller only) | Soft-delete (sets `status=archived`) |
+| DELETE | `/items/{item_id}` | 🔒 (seller or admin) | Permanently deletes the listing, managed images, and favorites; preserves chats/messages and marks removed photos as deleted |
 | POST | `/items/{item_id}/favorite` | 🔒 | Add to favorites (400 if own item) |
 | DELETE | `/items/{item_id}/favorite` | 🔒 | Remove from favorites |
 
@@ -149,16 +161,17 @@ MessageResponse {
   sender_id: uuid
   text: string
   image_url?: string
+  image_deleted: boolean  // true after the attached listing photo is deleted
   created_at: datetime
 }
 ChatRoomResponse {
   id: uuid
-  item_id: uuid
+  item_id: uuid | null    // null after listing deletion
   buyer_id: uuid
   seller_id: uuid
   created_at: datetime
   updated_at: datetime
-  item: ItemResponse
+  item: ItemResponse | null
   last_message?: MessageResponse
 }
 

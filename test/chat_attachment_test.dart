@@ -34,21 +34,24 @@ final room = ChatRoom(
 );
 
 class FakeChatRepository extends ChatRepository {
-  FakeChatRepository() : super(Dio());
+  FakeChatRepository({this.history}) : super(Dio());
+  final List<Message>? history;
   @override
   Future<List<Message>> listMessages(
     String roomId, {
     int limit = 50,
     int offset = 0,
-  }) async => [
-    Message(
-      id: 'old-message',
-      roomId: roomId,
-      senderId: 'seller',
-      text: 'Earlier conversation',
-      createdAt: now,
-    ),
-  ];
+  }) async =>
+      history ??
+      [
+        Message(
+          id: 'old-message',
+          roomId: roomId,
+          senderId: 'seller',
+          text: 'Earlier conversation',
+          createdAt: now,
+        ),
+      ];
 }
 
 class FakeChatSocket extends ChatSocketService {
@@ -127,13 +130,17 @@ void main() {
   Future<FakeChatSocket> openChat(
     WidgetTester tester, {
     required bool fromListing,
+    ChatRoom? chatRoom,
+    List<Message>? history,
   }) async {
     final socket = FakeChatSocket();
     await HttpOverrides.runZoned(() async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            chatRepositoryProvider.overrideWithValue(FakeChatRepository()),
+            chatRepositoryProvider.overrideWithValue(
+              FakeChatRepository(history: history),
+            ),
             chatSocketFactoryProvider.overrideWithValue((_) => socket),
             profileRepositoryProvider.overrideWithValue(FakeProfiles()),
             myProfileProvider.overrideWith(
@@ -151,7 +158,7 @@ void main() {
           child: MaterialApp(
             home: ChatRoomScreen(
               roomId: room.id,
-              room: room,
+              room: chatRoom ?? room,
               attachListing: fromListing,
             ),
           ),
@@ -159,7 +166,9 @@ void main() {
       );
       await tester.pumpAndSettle();
     }, createHttpClient: (_) => ImageClient());
-    expect(find.text('Earlier conversation'), findsOneWidget);
+    if (history == null) {
+      expect(find.text('Earlier conversation'), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
     return socket;
   }
@@ -175,7 +184,7 @@ void main() {
       );
       await tester.tap(find.byIcon(Icons.send));
       await tester.pump();
-      expect(socket.sent.single.imageUrl, room.item.images.first);
+      expect(socket.sent.single.imageUrl, room.item!.images.first);
       expect(find.text('Sent with your next message'), findsNothing);
       await tester.enterText(find.byType(TextField), 'Another question');
       await tester.tap(find.byIcon(Icons.send));
@@ -193,6 +202,66 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Hello again');
     await tester.tap(find.byIcon(Icons.send));
     expect(socket.sent.single.imageUrl, isNull);
+  });
+
+  testWidgets('deleted listing keeps history and labels its deleted photo', (
+    tester,
+  ) async {
+    final deletedRoom = ChatRoom.fromJson({
+      'id': room.id,
+      'item_id': null,
+      'buyer_id': 'buyer',
+      'seller_id': 'seller',
+      'created_at': now.toIso8601String(),
+      'updated_at': now.toIso8601String(),
+      'item': null,
+    });
+    final deletedPhoto = Message.fromJson({
+      'id': 'photo-message',
+      'room_id': room.id,
+      'sender_id': 'seller',
+      'text': 'Earlier conversation',
+      'image_url': null,
+      'image_deleted': true,
+      'created_at': now.toIso8601String(),
+    });
+    final socket = await openChat(
+      tester,
+      fromListing: true,
+      chatRoom: deletedRoom,
+      history: [deletedPhoto],
+    );
+    expect(find.text('Deleted image'), findsOneWidget);
+    expect(find.text('Earlier conversation'), findsOneWidget);
+    expect(find.text('Sent with your next message'), findsNothing);
+    expect(find.byType(Image), findsNothing);
+    await tester.enterText(find.byType(TextField), 'We can still chat');
+    await tester.tap(find.byIcon(Icons.send));
+    expect(socket.sent.single.text, 'We can still chat');
+    expect(socket.sent.single.imageUrl, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('deleted photo stays labeled when the thread has a newer item', (
+    tester,
+  ) async {
+    await openChat(
+      tester,
+      fromListing: false,
+      history: [
+        Message(
+          id: 'deleted-photo',
+          roomId: room.id,
+          senderId: 'seller',
+          text: 'Question about the old item',
+          imageDeleted: true,
+          createdAt: now,
+        ),
+      ],
+    );
+    expect(find.text('Deleted image'), findsOneWidget);
+    expect(find.text('Question about the old item'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('chat remains laid out when the keyboard opens', (tester) async {

@@ -111,12 +111,13 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen>
     final text = _textController.text.trim();
     if (text.isEmpty) return;
     final room = _room;
+    final item = room?.item;
     final attachedImageUrl =
         !_attachmentDismissed &&
-            room != null &&
-            room.item.images.isNotEmpty &&
+            item != null &&
+            item.images.isNotEmpty &&
             (widget.attachListing || _messages.isEmpty)
-        ? room.item.images.first
+        ? item.images.first
         : null;
     _socket.send(text, imageUrl: attachedImageUrl);
     _textController.clear();
@@ -144,7 +145,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen>
         !_loadingHistory &&
         !_attachmentDismissed &&
         room != null &&
-        room.item.images.isNotEmpty &&
+        (room.item?.images.isNotEmpty ?? false) &&
         (widget.attachListing || _messages.isEmpty);
 
     return Scaffold(
@@ -194,7 +195,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (message.imageUrl != null) ...[
+                              if (message.imageDeleted) ...[
+                                _DeletedImage(isMine: isMine),
+                                const SizedBox(height: 6),
+                              ] else if (message.imageUrl != null) ...[
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(10),
                                   child: Image.network(
@@ -202,6 +206,8 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen>
                                     width: 160,
                                     height: 160,
                                     fit: BoxFit.cover,
+                                    errorBuilder: (_, error, stackTrace) =>
+                                        _DeletedImage(isMine: isMine),
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -287,6 +293,30 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen>
   }
 }
 
+class _DeletedImage extends StatelessWidget {
+  const _DeletedImage({required this.isMine});
+
+  final bool isMine;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final color = isMine ? colors.onPrimary : colors.onSurfaceVariant;
+    return SizedBox(
+      width: 160,
+      height: 100,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.image_not_supported_outlined, color: color),
+          const SizedBox(height: 6),
+          Text('Deleted image', style: TextStyle(color: color)),
+        ],
+      ),
+    );
+  }
+}
+
 /// Sits directly on top of the text field, sharing its border, so it reads
 /// as one attached unit: this photo will go out with the next message
 /// unless the user removes it first.
@@ -315,7 +345,7 @@ class _ItemAttachmentPreview extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: Image.network(
-              room.item.images.first,
+              room.item!.images.first,
               width: 40,
               height: 40,
               fit: BoxFit.cover,
@@ -328,7 +358,7 @@ class _ItemAttachmentPreview extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  room.item.title,
+                  room.item!.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyMedium,
